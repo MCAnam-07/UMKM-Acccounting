@@ -17,6 +17,7 @@ export function proxy(request: NextRequest) {
 
   if (
     pathname.startsWith("/api/") ||
+    pathname.startsWith("/auth/") ||
     pathname.startsWith("/_next/") ||
     pathname.includes(".") ||
     PUBLIC_PATHS.has(pathname)

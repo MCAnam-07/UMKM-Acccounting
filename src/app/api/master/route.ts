@@ -1,4 +1,4 @@
-import { requireAuthUser } from "@/lib/auth/session";
+import { withAuthenticatedWorkspace } from "@/lib/auth/workspace";
 import { toErrorResponse } from "@/lib/errors";
 import {
   createMasterEntity,
@@ -8,8 +8,9 @@ import {
 
 export async function GET() {
   try {
-    const user = await requireAuthUser();
-    const snapshot = getMasterDataSnapshot(user.id);
+    const snapshot = await withAuthenticatedWorkspace("read", (user) =>
+      getMasterDataSnapshot(user.id),
+    );
     return Response.json({ ok: true, ...snapshot });
   } catch (err) {
     return toErrorResponse(err);
@@ -18,9 +19,10 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireAuthUser();
     const body = (await request.json()) as { entity: string; payload: unknown };
-    const created = createMasterEntity(user.id, body.entity, body.payload);
+    const created = await withAuthenticatedWorkspace("write", (user) =>
+      createMasterEntity(user.id, body.entity, body.payload),
+    );
     return Response.json({ ok: true, ...created }, { status: 201 });
   } catch (err) {
     return toErrorResponse(err);
@@ -29,13 +31,14 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const user = await requireAuthUser();
     const body = (await request.json()) as {
       entity: string;
       id: string;
       payload: Record<string, unknown>;
     };
-    const updated = updateMasterItemQuick(user.id, body.entity, body.id, body.payload);
+    const updated = await withAuthenticatedWorkspace("write", (user) =>
+      updateMasterItemQuick(user.id, body.entity, body.id, body.payload),
+    );
     return Response.json({ ok: true, ...updated });
   } catch (err) {
     return toErrorResponse(err);

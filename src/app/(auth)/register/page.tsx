@@ -20,6 +20,7 @@ export default function RegisterPage() {
   });
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [emailConfirmSent, setEmailConfirmSent] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +37,15 @@ export default function RegisterPage() {
         setErrorMsg(data.error || "Gagal mendaftarkan akun usaha.");
         return;
       }
+      if (data.requiresEmailConfirmation) {
+        setEmailConfirmSent(true);
+        notify({
+          kind: "info",
+          title: "Verifikasi Email Diperlukan",
+          description: "Cek kotak masuk email Anda untuk mengaktifkan akun Supabase.",
+        });
+        return;
+      }
       notify({
         kind: "success",
         title: "Akun & Chart of Accounts berhasil dibuat!",
@@ -49,6 +59,22 @@ export default function RegisterPage() {
       setLoading(false);
     }
   };
+
+  if (emailConfirmSent) {
+    return (
+      <div className="card-surface w-full max-w-md space-y-4 p-6 sm:p-8">
+        <h1 className="text-xl font-bold text-slate-900 dark:text-slate-50">
+          Cek Email Anda untuk Konfirmasi
+        </h1>
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          Akun <strong>{form.email}</strong> berhasil didaftarkan ke <strong>Supabase Auth</strong>. Silakan klik tautan verifikasi pada email yang dikirimkan oleh Supabase, kemudian masuk ke aplikasi.
+        </p>
+        <Link href="/login" className="btn-primary w-full">
+          Lanjut ke Halaman Login
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="card-surface w-full max-w-lg p-6 sm:p-8">

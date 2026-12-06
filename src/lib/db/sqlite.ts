@@ -1,9 +1,56 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { SQLITE_SCHEMA_SQL } from "@/lib/db/sqlite-schema";
 import { getLocalSqlitePath } from "@/lib/env";
 import { AppError } from "@/lib/errors";
+
+export const ALL_SYNCED_TABLES = [
+  "users",
+  "business_profiles",
+  "app_settings",
+  "account_categories",
+  "accounts",
+  "transaction_categories",
+  "units",
+  "unit_conversions",
+  "customers",
+  "suppliers",
+  "products",
+  "ingredients",
+  "recipes",
+  "recipe_items",
+  "cash_accounts",
+  "accounting_periods",
+  "journal_entries",
+  "journal_lines",
+  "sales",
+  "sale_items",
+  "purchases",
+  "purchase_items",
+  "expenses",
+  "inventory_movements",
+  "production_batches",
+  "receivables",
+  "receivable_payments",
+  "payables",
+  "payable_payments",
+  "stock_adjustments",
+  "audit_logs",
+] as const;
+
+export type SyncedTableName = (typeof ALL_SYNCED_TABLES)[number];
+
+export interface TrackedMutation {
+  seq: number;
+  op: "INSERT" | "UPDATE" | "DELETE";
+  table: SyncedTableName;
+  rowId: string;
+}
+
+const requestDbStorage = new AsyncLocalStorage<DatabaseSync>();
 
 const globalForDb = globalThis as unknown as {
   __umkmSqliteDb?: DatabaseSync;
@@ -11,29 +58,63 @@ const globalForDb = globalThis as unknown as {
   __umkmTestDbOverride?: DatabaseSync;
 };
 
+export function runWithRequestDb<T>(db: DatabaseSync, fn: () => T): T {
+  return requestDbStorage.run(db, fn);
+}
+
 export function createIsolatedSqliteDb(filePath = ":memory:"): DatabaseSync {
-  if (filePath !== ":memory:") {
-    const dir = path.dirname(path.resolve(/*turbopackIgnore: true*/ filePath));
-    fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
+  let effectivePath = filePath;
+
+  if (effectivePath !== ":memory:") {
+    try {
+      const dir = path.dirname(path.resolve(/*turbopackIgnore: true*/ effectivePath));
+      fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
+    } catch {
+      // Read-only filesystem fallback (e.g., Vercel /var/task): use os.tmpdir() or in-memory DB
+      try {
+        effectivePath = path.join(os.tmpdir(), "umkm-accounting.db");
+      } catch {
+        effectivePath = ":memory:";
+      }
+    }
   }
-  const db = new DatabaseSync(filePath);
+
+  let db: DatabaseSync;
+  try {
+    db = new DatabaseSync(effectivePath);
+  } catch {
+    effectivePath = ":memory:";
+    db = new DatabaseSync(":memory:");
+  }
+
   db.exec("PRAGMA foreign_keys = ON;");
-  if (filePath !== ":memory:") {
-    db.exec("PRAGMA journal_mode = WAL;");
-    db.exec("PRAGMA busy_timeout = 5000;");
+  if (effectivePath !== ":memory:") {
+    try {
+      db.exec("PRAGMA journal_mode = WAL;");
+      db.exec("PRAGMA busy_timeout = 5000;");
+    } catch {
+      // Ignore WAL pragma issues on restricted filesystems
+    }
   }
   db.exec(SQLITE_SCHEMA_SQL);
   return db;
 }
 
 export function getDb(): DatabaseSync {
+  const scopedDb = requestDbStorage.getStore();
+  if (scopedDb) {
+    return scopedDb;
+  }
+
   if (globalForDb.__umkmTestDbOverride) {
     return globalForDb.__umkmTestDbOverride;
   }
+
   const targetPath = getLocalSqlitePath();
   if (globalForDb.__umkmSqliteDb && globalForDb.__umkmSqlitePath === targetPath) {
     return globalForDb.__umkmSqliteDb;
   }
+
   const db = createIsolatedSqliteDb(targetPath);
   globalForDb.__umkmSqliteDb = db;
   globalForDb.__umkmSqlitePath = targetPath;
@@ -44,13 +125,76 @@ export function setTestDb(db: DatabaseSync | undefined): void {
   globalForDb.__umkmTestDbOverride = db;
 }
 
+export function installCloudMutationTracker(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS _cloud_mutations (
+      seq INTEGER PRIMARY KEY AUTOINCREMENT,
+      op TEXT NOT NULL,
+      table_name TEXT NOT NULL,
+      row_id TEXT NOT NULL
+    );
+  `);
+
+  const triggerStatements: string[] = [];
+  for (const tbl of ALL_SYNCED_TABLES) {
+    triggerStatements.push(`
+      CREATE TRIGGER IF NOT EXISTS _trk_ins_${tbl}
+      AFTER INSERT ON ${tbl}
+      BEGIN
+        INSERT INTO _cloud_mutations (op, table_name, row_id) VALUES ('INSERT', '${tbl}', NEW.id);
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS _trk_upd_${tbl}
+      AFTER UPDATE ON ${tbl}
+      BEGIN
+        INSERT INTO _cloud_mutations (op, table_name, row_id) VALUES ('UPDATE', '${tbl}', NEW.id);
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS _trk_del_${tbl}
+      AFTER DELETE ON ${tbl}
+      BEGIN
+        INSERT INTO _cloud_mutations (op, table_name, row_id) VALUES ('DELETE', '${tbl}', OLD.id);
+      END;
+    `);
+  }
+  db.exec(triggerStatements.join("\n"));
+}
+
+export function readCloudMutationsWithRows(
+  db: DatabaseSync,
+): Array<{
+  op: "INSERT" | "UPDATE" | "DELETE";
+  table: SyncedTableName;
+  rowId: string;
+  row: Record<string, unknown> | null;
+}> {
+  const rawList = db
+    .prepare(
+      `SELECT seq, op, table_name AS "table", row_id AS rowId
+         FROM _cloud_mutations
+        ORDER BY seq ASC`,
+    )
+    .all() as unknown as TrackedMutation[];
+
+  return rawList.map((item) => {
+    if (item.op === "DELETE") {
+      return { op: "DELETE" as const, table: item.table, rowId: item.rowId, row: null };
+    }
+    const currentRow = db
+      .prepare(`SELECT * FROM ${item.table} WHERE id = ?`)
+      .get(item.rowId) as Record<string, unknown> | undefined;
+
+    return {
+      op: item.op,
+      table: item.table,
+      rowId: item.rowId,
+      row: currentRow ? { ...currentRow } : null,
+    };
+  }).filter((item) => item.op === "DELETE" || item.row !== null);
+}
+
 const txDepthMap = new WeakMap<DatabaseSync, number>();
 
-/**
- * Executes `work` inside an atomic ACID SQLite transaction (or nested SAVEPOINT).
- * If any step throws (validation, stock check, journal balance, constraint),
- * all changes inside `work` roll back completely.
- */
 export function runInTransaction<T>(work: (db: DatabaseSync) => T, customDb?: DatabaseSync): T {
   const db = customDb ?? getDb();
   const depth = txDepthMap.get(db) ?? 0;

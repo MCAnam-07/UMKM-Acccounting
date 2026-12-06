@@ -42,21 +42,37 @@
 
 ---
 
-## Cara Menjalankan Aplikasi
+## Cara Menjalankan di Lokal & Menghubungkan ke Cloud Supabase (Vercel)
+
+### A. Koneksi ke Cloud Supabase & Deployment Vercel (Direkomendasikan untuk Produksi)
+
+1. Buka [Supabase Dashboard](https://supabase.com/dashboard) dan buat proyek baru (paket gratis / Free Tier).
+2. Buka menu **SQL Editor** → **New Query**, salin seluruh isi berkas [`supabase/setup_supabase.sql`](./supabase/setup_supabase.sql), lalu klik **Run**. Skrip ini membuat 31 tabel relasional, kebijakan *Row Level Security (RLS)*, trigger keseimbangan jurnal berpasangan, serta fungsi RPC transaksi atomik.
+3. Buka **Project Settings → API** di Supabase, lalu salin:
+   - `Project URL` → masukkan sebagai `NEXT_PUBLIC_SUPABASE_URL`
+   - `anon` / `publishable` key → masukkan sebagai `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+4. Pada **Vercel Dashboard → Project Settings → Environment Variables**, tambahkan:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SESSION_SECRET` (string acak minimal 32 karakter)
+5. Lakukan **Redeploy** pada Vercel. Anda dapat memverifikasi status koneksi kapan saja melalui endpoint `/api/health/supabase`.
+
+### B. Mode Pengembangan Lokal
 
 ```bash
 # 1. Instalasi dependensi
 npm install
 
-# 2. (Opsional) Salin konfigurasi environment
+# 2. Salin contoh environment (.env.local)
 cp .env.example .env.local
-# Apabila NEXT_PUBLIC_SUPABASE_URL kosong, aplikasi otomatis berjalan pada
-# Mode Pengembangan Lokal menggunakan mesin relasional SQLite ACID bawaan Node.js 22.
+# Isi NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_ANON_KEY untuk terhubung ke Supabase,
+# atau kosongkan keduanya untuk menjalankan Mode Pengembangan Lokal (SQLite ACID).
 
 # 3. Jalankan server pengembangan
 npm run dev
 
-# 4. Jalankan pemeriksaan tipe TypeScript & pengujian otomatis
+# 4. Pemeriksaan kualitas kode, tipe TypeScript & pengujian otomatis
+npm run lint
 npm run typecheck
 npm test
 
@@ -69,4 +85,5 @@ npm run build
 - [Rencana Implementasi](./implementation_plan.md)
 - [Arsitektur Sistem & Logika Akuntansi](./docs/ARCHITECTURE.md)
 - [Struktur 31 Tabel Database & ERD](./docs/DATABASE.md)
-- [Migrasi PostgreSQL & RLS Supabase](./supabase/migrations/)
+- [Skrip Setup Lengkap Supabase (All-in-One SQL)](./supabase/setup_supabase.sql)
+- [Migrasi Bertahap PostgreSQL & RLS](./supabase/migrations/)

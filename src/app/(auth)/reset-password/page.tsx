@@ -10,6 +10,7 @@ function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { notify } = useAppUi();
+  const isSupabaseRecovery = searchParams.get("mode") === "supabase";
   const [token, setToken] = useState(searchParams.get("token") ?? "");
   const [newPassword, setNewPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -49,7 +50,9 @@ function ResetPasswordForm() {
         Atur Ulang Kata Sandi
       </h1>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-        Masukkan token pemulihan dan kata sandi baru minimal 8 karakter.
+        {isSupabaseRecovery
+          ? "Masukkan kata sandi baru untuk akun Supabase Anda."
+          : "Masukkan token pemulihan dan kata sandi baru minimal 8 karakter."}
       </p>
 
       {errorMsg && (
@@ -59,19 +62,21 @@ function ResetPasswordForm() {
       )}
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-        <div>
-          <label htmlFor="rp-token" className="mb-1.5 block text-xs font-semibold">
-            Token Pemulihan
-          </label>
-          <input
-            id="rp-token"
-            type="text"
-            required
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            className="input-field font-mono text-xs"
-          />
-        </div>
+        {!isSupabaseRecovery && (
+          <div>
+            <label htmlFor="rp-token" className="mb-1.5 block text-xs font-semibold">
+              Token Pemulihan
+            </label>
+            <input
+              id="rp-token"
+              type="text"
+              required
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              className="input-field font-mono text-xs"
+            />
+          </div>
+        )}
 
         <div>
           <label htmlFor="rp-pass" className="mb-1.5 block text-xs font-semibold">

@@ -34,7 +34,7 @@ describe("End-to-End Culinary UMKM Accounting Integration, Atomicity & Tenant Is
 
   it("menjalankan siklus lengkap usaha kuliner (Modal, Pembelian, Resep Ayam Geprek, Batch Sambal Botol, Penjualan, Beban, Prive, Aset, Transfer, Utang/Piutang, Retur, & 12 Laporan Seimbang)", async () => {
     // 1. Registrasi Pemilik UMKM
-    const owner = await registerOwnerAccount({
+    const { user: owner } = await registerOwnerAccount({
       fullName: "Budi Santoso",
       businessName: "Warung Geprek Nusantara",
       businessType: "KULINER",
@@ -384,14 +384,14 @@ describe("End-to-End Culinary UMKM Accounting Integration, Atomicity & Tenant Is
   });
 
   it("menjamin atomisitas transaksi (rollback penuh saat stok bahan ke-2 kurang) dan isolasi penuh antar akun pemilik usaha", async () => {
-    const ownerA = await registerOwnerAccount({
+    const { user: ownerA } = await registerOwnerAccount({
       fullName: "Pemilik A",
       businessName: "Kuliner A",
       businessType: "KULINER",
       email: "a@umkm.id",
       password: "PasswordAman123!",
     });
-    const ownerB = await registerOwnerAccount({
+    const { user: ownerB } = await registerOwnerAccount({
       fullName: "Pemilik B",
       businessName: "Kuliner B",
       businessType: "KULINER",

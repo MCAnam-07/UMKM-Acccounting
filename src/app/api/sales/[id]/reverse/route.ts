@@ -1,4 +1,4 @@
-import { requireAuthUser } from "@/lib/auth/session";
+import { withAuthenticatedWorkspace } from "@/lib/auth/workspace";
 import { toErrorResponse } from "@/lib/errors";
 import { reverseSale } from "@/lib/services/sales-service";
 
@@ -7,10 +7,11 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await requireAuthUser();
     const { id } = await params;
     const body = await request.json();
-    const result = reverseSale(user.id, id, body);
+    const result = await withAuthenticatedWorkspace("write", (user) =>
+      reverseSale(user.id, id, body),
+    );
     return Response.json({ ok: true, ...result });
   } catch (err) {
     return toErrorResponse(err);

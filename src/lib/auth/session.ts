@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from "@/lib/auth/constants";
 import { getDb } from "@/lib/db/sqlite";
 import { createSupabaseServer } from "@/lib/db/supabase";
+import { ensureSupabaseOwnerProvisioned } from "@/lib/db/supabase-cloud";
 import { getSessionSecret, isSupabaseConfigured } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import type { AuthUser } from "@/lib/types/domain";
@@ -69,7 +70,7 @@ export async function clearSessionCookie(): Promise<void> {
   cookieStore.delete(SESSION_COOKIE_NAME);
 }
 
-export function getAuthUserById(userId: string): AuthUser | null {
+export function getLocalAuthUserById(userId: string): AuthUser | null {
   const db = getDb();
   const row = db
     .prepare(
@@ -102,32 +103,59 @@ export function getAuthUserById(userId: string): AuthUser | null {
 }
 
 export async function getSessionUser(): Promise<AuthUser | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const verified = verifySessionToken(token);
-  if (verified) {
-    const localUser = getAuthUserById(verified.uid);
-    if (localUser) return localUser;
-  }
-
+  // 1. Supabase Cloud Mode: Authenticate strictly via Supabase Auth & Supabase PostgreSQL
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServer();
-    if (supabase) {
-      const { data } = await supabase.auth.getUser();
-      if (data?.user?.id && data.user.email) {
-        const existing = getAuthUserById(data.user.id);
-        if (existing) return existing;
-      }
+    if (!supabase) return null;
+
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user?.id || !data.user.email) {
+      return null;
+    }
+
+    const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
+    try {
+      return await ensureSupabaseOwnerProvisioned(supabase, {
+        userId: data.user.id,
+        email: data.user.email,
+        fullName: typeof meta.full_name === "string" ? meta.full_name : undefined,
+        businessName: typeof meta.business_name === "string" ? meta.business_name : undefined,
+        businessType: typeof meta.business_type === "string" ? meta.business_type : undefined,
+        phone: typeof meta.phone === "string" ? meta.phone : undefined,
+        address: typeof meta.address === "string" ? meta.address : undefined,
+      });
+    } catch {
+      // If Supabase tables aren't migrated yet during initial layout check, return basic AuthUser
+      return {
+        id: data.user.id,
+        email: data.user.email,
+        fullName:
+          typeof meta.full_name === "string" ? meta.full_name : data.user.email.split("@")[0],
+        businessName:
+          typeof meta.business_name === "string" ? meta.business_name : "Usaha UMKM",
+        businessType:
+          typeof meta.business_type === "string" ? meta.business_type : "KULINER",
+      };
     }
   }
 
-  return null;
+  // 2. Local SQLite Development Mode
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const verified = verifySessionToken(token);
+  if (!verified) return null;
+
+  return getLocalAuthUserById(verified.uid);
 }
 
 export async function requireAuthUser(): Promise<AuthUser> {
   const user = await getSessionUser();
   if (!user) {
-    throw new AppError("UNAUTHORIZED", "Sesi login berakhir atau belum terautentikasi. Silakan login kembali.", 401);
+    throw new AppError(
+      "UNAUTHORIZED",
+      "Sesi login berakhir atau belum terautentikasi. Silakan login kembali.",
+      401,
+    );
   }
   return user;
 }

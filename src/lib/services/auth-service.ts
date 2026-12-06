@@ -6,7 +6,8 @@ import {
 } from "@/lib/auth/password";
 import { initializeOwnerDefaults } from "@/lib/db/seed-defaults";
 import { getDb, runInTransaction, writeAuditLog } from "@/lib/db/sqlite";
-import { createSupabaseServer } from "@/lib/db/supabase";
+import { createSupabaseServer, createSupabaseServiceRole } from "@/lib/db/supabase";
+import { ensureSupabaseOwnerProvisioned } from "@/lib/db/supabase-cloud";
 import { isSupabaseConfigured } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import type { AppSettings, AuthUser, BusinessProfile } from "@/lib/types/domain";
@@ -19,42 +20,101 @@ import {
   updateProfileSchema,
 } from "@/lib/validation/schemas";
 
-export async function registerOwnerAccount(rawInput: unknown): Promise<AuthUser> {
+export async function registerOwnerAccount(rawInput: unknown): Promise<{
+  user: AuthUser;
+  requiresEmailConfirmation: boolean;
+}> {
   const input = registerSchema.parse(rawInput);
-  const db = getDb();
 
+  // 1. Supabase Cloud Mode (Zero local SQLite /var/task access!)
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServer();
+    if (!supabase) {
+      throw new AppError("INTERNAL_ERROR", "Konfigurasi Supabase belum aktif.", 500);
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email: input.email,
+      password: input.password,
+      options: {
+        data: {
+          full_name: input.fullName,
+          business_name: input.businessName,
+          business_type: input.businessType,
+          phone: input.phone,
+          address: input.address,
+        },
+      },
+    });
+
+    if (error) {
+      const msg = error.message.toLowerCase().includes("already registered")
+        ? "Alamat email sudah terdaftar di Supabase. Silakan masuk ke akun Anda."
+        : `Registrasi Supabase gagal: ${error.message}`;
+      throw new AppError("VALIDATION_ERROR", msg, 400);
+    }
+
+    if (!data.user?.id) {
+      throw new AppError("INTERNAL_ERROR", "Gagal membuat akun pengguna di Supabase.", 500);
+    }
+
+    // Supabase returns empty identities array when email is already registered and obfuscation is on
+    if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new AppError(
+        "DUPLICATE_ENTRY",
+        "Alamat email ini sudah terdaftar. Silakan masuk melalui halaman Login.",
+        409,
+      );
+    }
+
+    const serviceClient = createSupabaseServiceRole();
+    const activeClient = data.session ? supabase : serviceClient;
+
+    if (activeClient) {
+      const provisioned = await ensureSupabaseOwnerProvisioned(activeClient, {
+        userId: data.user.id,
+        email: input.email,
+        fullName: input.fullName,
+        businessName: input.businessName,
+        businessType: input.businessType,
+        phone: input.phone,
+        address: input.address,
+      });
+
+      return {
+        user: provisioned,
+        requiresEmailConfirmation: !data.session,
+      };
+    }
+
+    // Email confirmation is enabled on Supabase and session will be issued after user clicks link
+    return {
+      user: {
+        id: data.user.id,
+        email: input.email,
+        fullName: input.fullName,
+        businessName: input.businessName,
+        businessType: input.businessType,
+      },
+      requiresEmailConfirmation: true,
+    };
+  }
+
+  // 2. Local SQLite Development Mode
+  const db = getDb();
   const existing = db
     .prepare("SELECT id FROM users WHERE lower(email) = lower(?)")
     .get(input.email) as { id: string } | undefined;
 
   if (existing) {
-    throw new AppError("DUPLICATE_ENTRY", "Alamat email sudah terdaftar. Silakan masuk atau gunakan email lain.", 409);
+    throw new AppError(
+      "DUPLICATE_ENTRY",
+      "Alamat email sudah terdaftar. Silakan masuk atau gunakan email lain.",
+      409,
+    );
   }
 
-  let userId: string = crypto.randomUUID();
-
-  if (isSupabaseConfigured()) {
-    const supabase = await createSupabaseServer();
-    if (supabase) {
-      const { data, error } = await supabase.auth.signUp({
-        email: input.email,
-        password: input.password,
-        options: {
-          data: {
-            full_name: input.fullName,
-            business_name: input.businessName,
-          },
-        },
-      });
-      if (error) {
-        throw new AppError("VALIDATION_ERROR", `Registrasi Supabase gagal: ${error.message}`, 400);
-      }
-      if (data.user?.id) {
-        userId = data.user.id;
-      }
-    }
-  }
-
+  const userId = crypto.randomUUID();
   const passwordHash = hashPassword(input.password);
 
   runInTransaction((tx) => {
@@ -82,31 +142,57 @@ export async function registerOwnerAccount(rawInput: unknown): Promise<AuthUser>
   }, db);
 
   return {
-    id: userId,
-    email: input.email,
-    fullName: input.fullName,
-    businessName: input.businessName,
-    businessType: input.businessType,
+    user: {
+      id: userId,
+      email: input.email,
+      fullName: input.fullName,
+      businessName: input.businessName,
+      businessType: input.businessType,
+    },
+    requiresEmailConfirmation: false,
   };
 }
 
 export async function authenticateOwner(rawInput: unknown): Promise<AuthUser> {
   const input = loginSchema.parse(rawInput);
-  const db = getDb();
 
+  // 1. Supabase Cloud Mode
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServer();
-    if (supabase) {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: input.email,
-        password: input.password,
-      });
-      if (error) {
-        throw new AppError("UNAUTHORIZED", "Email atau kata sandi salah.", 401);
-      }
+    if (!supabase) {
+      throw new AppError("INTERNAL_ERROR", "Klien Supabase belum siap.", 500);
     }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: input.email,
+      password: input.password,
+    });
+
+    if (error || !data.user?.id || !data.user.email) {
+      const isUnconfirmed = (error?.message ?? "").toLowerCase().includes("email not confirmed");
+      throw new AppError(
+        "UNAUTHORIZED",
+        isUnconfirmed
+          ? "Email Anda belum diverifikasi. Silakan klik tautan konfirmasi di kotak masuk email Anda terlebih dahulu."
+          : "Email atau kata sandi tidak sesuai.",
+        401,
+      );
+    }
+
+    const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
+    return await ensureSupabaseOwnerProvisioned(supabase, {
+      userId: data.user.id,
+      email: data.user.email,
+      fullName: typeof meta.full_name === "string" ? meta.full_name : undefined,
+      businessName: typeof meta.business_name === "string" ? meta.business_name : undefined,
+      businessType: typeof meta.business_type === "string" ? meta.business_type : undefined,
+      phone: typeof meta.phone === "string" ? meta.phone : undefined,
+      address: typeof meta.address === "string" ? meta.address : undefined,
+    });
   }
 
+  // 2. Local SQLite Development Mode
+  const db = getDb();
   const userRow = db
     .prepare(
       `SELECT u.id, u.email, u.full_name, u.password_hash,
@@ -148,26 +234,55 @@ export async function authenticateOwner(rawInput: unknown): Promise<AuthUser> {
   };
 }
 
-export async function changeOwnerPassword(ownerId: string, rawInput: unknown): Promise<void> {
+export async function changeOwnerPassword(
+  ownerId: string,
+  ownerEmail: string,
+  rawInput: unknown,
+): Promise<void> {
   const input = changePasswordSchema.parse(rawInput);
-  const db = getDb();
 
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServer();
+    if (!supabase) {
+      throw new AppError("INTERNAL_ERROR", "Klien Supabase tidak tersedia.", 500);
+    }
+
+    // Verify current password first via signInWithPassword
+    const verifyRes = await supabase.auth.signInWithPassword({
+      email: ownerEmail,
+      password: input.currentPassword,
+    });
+    if (verifyRes.error) {
+      throw new AppError("VALIDATION_ERROR", "Kata sandi saat ini tidak sesuai.", 400);
+    }
+
+    const { error } = await supabase.auth.updateUser({ password: input.newPassword });
+    if (error) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        `Gagal memperbarui kata sandi Supabase: ${error.message}`,
+        400,
+      );
+    }
+
+    const db = getDb();
+    writeAuditLog(db, {
+      ownerId,
+      action: "PASSWORD_CHANGED",
+      entityType: "users",
+      entityId: ownerId,
+      summary: "Penggantian kata sandi akun pemilik melalui Supabase Auth",
+    });
+    return;
+  }
+
+  const db = getDb();
   const row = db
     .prepare("SELECT id, password_hash FROM users WHERE id = ?")
     .get(ownerId) as { id: string; password_hash: string | null } | undefined;
 
   if (!row || !verifyPassword(input.currentPassword, row.password_hash)) {
     throw new AppError("VALIDATION_ERROR", "Kata sandi saat ini tidak sesuai.", 400);
-  }
-
-  if (isSupabaseConfigured()) {
-    const supabase = await createSupabaseServer();
-    if (supabase) {
-      const { error } = await supabase.auth.updateUser({ password: input.newPassword });
-      if (error) {
-        throw new AppError("VALIDATION_ERROR", `Gagal memperbarui kata sandi cloud: ${error.message}`, 400);
-      }
-    }
   }
 
   const newHash = hashPassword(input.newPassword);
@@ -186,24 +301,30 @@ export async function changeOwnerPassword(ownerId: string, rawInput: unknown): P
   }, db);
 }
 
-export async function requestPasswordRecovery(rawInput: unknown): Promise<{
+export async function requestPasswordRecovery(
+  rawInput: unknown,
+  originUrl?: string,
+): Promise<{
   message: string;
   localDevResetToken?: string;
 }> {
   const input = forgotPasswordSchema.parse(rawInput);
-  const db = getDb();
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServer();
     if (supabase) {
-      await supabase.auth.resetPasswordForEmail(input.email);
+      const redirectTo = originUrl
+        ? `${originUrl}/auth/callback?type=recovery`
+        : undefined;
+      await supabase.auth.resetPasswordForEmail(input.email, { redirectTo });
     }
     return {
       message:
-        "Jika email terdaftar, tautan pemulihan kata sandi telah dikirimkan melalui layanan autentikasi Supabase.",
+        "Jika email terdaftar, tautan pemulihan kata sandi telah dikirimkan ke kotak masuk email Anda melalui Supabase Auth.",
     };
   }
 
+  const db = getDb();
   const user = db
     .prepare("SELECT id, email FROM users WHERE lower(email) = lower(?)")
     .get(input.email) as { id: string; email: string } | undefined;
@@ -230,7 +351,27 @@ export async function requestPasswordRecovery(rawInput: unknown): Promise<{
   };
 }
 
-export function resetOwnerPasswordWithToken(rawInput: unknown): void {
+export async function resetOwnerPasswordWithToken(rawInput: unknown): Promise<void> {
+  if (isSupabaseConfigured()) {
+    const body = rawInput as { newPassword?: string };
+    if (!body?.newPassword || body.newPassword.length < 8) {
+      throw new AppError("VALIDATION_ERROR", "Kata sandi baru minimal 8 karakter.", 400);
+    }
+    const supabase = await createSupabaseServer();
+    if (!supabase) {
+      throw new AppError("INTERNAL_ERROR", "Klien Supabase tidak tersedia.", 500);
+    }
+    const { error } = await supabase.auth.updateUser({ password: body.newPassword });
+    if (error) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        `Gagal mengatur ulang kata sandi Supabase: ${error.message}`,
+        400,
+      );
+    }
+    return;
+  }
+
   const input = resetPasswordSchema.parse(rawInput);
   const verified = verifyPasswordResetToken(input.token);
   if (!verified) {
