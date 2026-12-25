@@ -12,7 +12,13 @@ import {
   StatusBadge,
 } from "@/components/ui/common";
 import type { CashAccount } from "@/lib/types/domain";
-import { cn, formatDateId, formatRupiah, todayIsoDate } from "@/lib/utils/format";
+import {
+  cn,
+  formatDateId,
+  formatDocumentStatusLabel,
+  formatRupiah,
+  todayIsoDate,
+} from "@/lib/utils/format";
 
 export default function UtangPiutangPage() {
   const { notify } = useAppUi();
@@ -86,7 +92,7 @@ export default function UtangPiutangPage() {
     }
     notify({
       kind: "success",
-      title: `Pembayaran ${json.paymentNumber} tercatat (${json.status})`,
+      title: `Pembayaran ${json.paymentNumber} tercatat (${formatDocumentStatusLabel(String(json.status))})`,
       description: `Sisa tagihan: ${formatRupiah(json.remainingAmount)}`,
     });
     setPayModalTarget(null);
@@ -121,15 +127,15 @@ export default function UtangPiutangPage() {
         />
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setTab("RECEIVABLE")}
           className={cn(
-            "rounded-lg px-4 py-2 text-xs font-bold",
+            "rounded-lg border px-4 py-2 text-xs font-bold transition-colors",
             tab === "RECEIVABLE"
-              ? "bg-[#0f2942] text-white dark:bg-sky-600"
-              : "bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300",
+              ? "border-[#0f2942] bg-[#0f2942] text-white dark:border-sky-600 dark:bg-sky-600"
+              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300",
           )}
         >
           Piutang Pelanggan ({data?.receivables.length ?? 0})
@@ -138,147 +144,151 @@ export default function UtangPiutangPage() {
           type="button"
           onClick={() => setTab("PAYABLE")}
           className={cn(
-            "rounded-lg px-4 py-2 text-xs font-bold",
+            "rounded-lg border px-4 py-2 text-xs font-bold transition-colors",
             tab === "PAYABLE"
-              ? "bg-[#0f2942] text-white dark:bg-sky-600"
-              : "bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300",
+              ? "border-[#0f2942] bg-[#0f2942] text-white dark:border-sky-600 dark:bg-sky-600"
+              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300",
           )}
         >
           Utang Pemasok ({data?.payables.length ?? 0})
         </button>
       </div>
 
-      <div className="card-surface overflow-x-auto p-5">
+      <div className="card-surface p-4 sm:p-5">
         <h2 className="mb-3 text-sm font-bold">
           {tab === "RECEIVABLE" ? "Daftar Tagihan Piutang Pelanggan" : "Daftar Kewajiban Utang Pemasok"}
         </h2>
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-            <tr>
-              <th className="pb-2.5">No. Faktur</th>
-              <th className="pb-2.5">{tab === "RECEIVABLE" ? "Pelanggan" : "Pemasok"}</th>
-              <th className="pb-2.5">Jatuh Tempo</th>
-              <th className="pb-2.5 text-right">Pokok</th>
-              <th className="pb-2.5 text-right">Terbayar</th>
-              <th className="pb-2.5 text-right">Sisa Tagihan</th>
-              <th className="pb-2.5">Status</th>
-              <th className="pb-2.5 text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {rows.map((r) => {
-              const party = String(r.customerName ?? r.supplierName ?? "-");
-              const rem = Number(r.remainingAmount);
-              return (
-                <tr key={String(r.id)}>
-                  <td className="py-3 font-semibold">{String(r.invoiceNumber)}</td>
-                  <td className="py-3">{party}</td>
-                  <td className="py-3">
-                    <span>{formatDateId(String(r.dueDate))}</span>
-                    {Boolean(r.isOverdue) && (
-                      <div className="mt-0.5">
-                        <StatusBadge variant="danger">Terlambat</StatusBadge>
-                      </div>
-                    )}
-                    {Boolean(r.isDueSoon) && (
-                      <div className="mt-0.5">
-                        <StatusBadge variant="warning">Segera Jatuh Tempo</StatusBadge>
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-3 text-right tabular-nums">
-                    {formatRupiah(Number(r.principalAmount))}
-                  </td>
-                  <td className="py-3 text-right text-emerald-600 tabular-nums">
-                    {formatRupiah(Number(r.paidAmount))}
-                  </td>
-                  <td className="py-3 text-right font-bold tabular-nums">{formatRupiah(rem)}</td>
-                  <td className="py-3">
-                    <StatusBadge
-                      variant={
-                        r.status === "PAID"
-                          ? "success"
-                          : r.status === "PARTIAL"
-                            ? "info"
-                            : "warning"
-                      }
-                    >
-                      {String(r.status)}
-                    </StatusBadge>
-                  </td>
-                  <td className="py-3 text-right">
-                    {r.status !== "PAID" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPayModalTarget({
-                            kind: tab,
-                            id: String(r.id),
-                            invoiceNumber: String(r.invoiceNumber),
-                            partyName: party,
-                            remainingAmount: rem,
-                          });
-                          setPayAmount(String(rem));
-                        }}
-                        className="btn-primary py-1 text-xs"
-                      >
-                        <HandCoins className="h-3.5 w-3.5" />
-                        <span>Bayar / Cicil</span>
-                      </button>
-                    )}
-                  </td>
+        {rows.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500 dark:border-slate-800">
+            Belum ada catatan tagihan pada kategori ini.
+          </p>
+        ) : (
+          <div className="table-wrapper">
+            <table className="data-table min-w-[780px]">
+              <thead>
+                <tr>
+                  <th>No. Faktur</th>
+                  <th>{tab === "RECEIVABLE" ? "Pelanggan" : "Pemasok"}</th>
+                  <th>Jatuh Tempo</th>
+                  <th className="text-right">Pokok</th>
+                  <th className="text-right">Terbayar</th>
+                  <th className="text-right">Sisa Tagihan</th>
+                  <th>Status</th>
+                  <th className="text-right">Aksi</th>
                 </tr>
-              );
-            })}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={8} className="py-8 text-center text-slate-500">
-                  Belum ada catatan tagihan pada kategori ini.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const party = String(r.customerName ?? r.supplierName ?? "-");
+                  const rem = Number(r.remainingAmount);
+                  return (
+                    <tr key={String(r.id)}>
+                      <td className="font-semibold whitespace-nowrap">{String(r.invoiceNumber)}</td>
+                      <td className="font-medium">{party}</td>
+                      <td className="whitespace-nowrap">
+                        <span>{formatDateId(String(r.dueDate))}</span>
+                        {Boolean(r.isOverdue) && (
+                          <div className="mt-1">
+                            <StatusBadge variant="danger">Terlambat</StatusBadge>
+                          </div>
+                        )}
+                        {Boolean(r.isDueSoon) && (
+                          <div className="mt-1">
+                            <StatusBadge variant="warning">Segera Jatuh Tempo</StatusBadge>
+                          </div>
+                        )}
+                      </td>
+                      <td className="text-right whitespace-nowrap tabular-nums">
+                        {formatRupiah(Number(r.principalAmount))}
+                      </td>
+                      <td className="text-right whitespace-nowrap text-emerald-600 tabular-nums">
+                        {formatRupiah(Number(r.paidAmount))}
+                      </td>
+                      <td className="text-right font-bold whitespace-nowrap tabular-nums">
+                        {formatRupiah(rem)}
+                      </td>
+                      <td>
+                        <StatusBadge
+                          variant={
+                            r.status === "PAID"
+                              ? "success"
+                              : r.status === "PARTIAL"
+                                ? "info"
+                                : "warning"
+                          }
+                        >
+                          {formatDocumentStatusLabel(String(r.status))}
+                        </StatusBadge>
+                      </td>
+                      <td className="text-right">
+                        {r.status !== "PAID" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPayModalTarget({
+                                kind: tab,
+                                id: String(r.id),
+                                invoiceNumber: String(r.invoiceNumber),
+                                partyName: party,
+                                remainingAmount: rem,
+                              });
+                              setPayAmount(String(rem));
+                            }}
+                            className="btn-primary px-2.5 py-1.5 text-xs whitespace-nowrap"
+                          >
+                            <HandCoins className="h-3.5 w-3.5" />
+                            <span>Bayar / Cicil</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      <div className="card-surface overflow-x-auto p-5">
+      <div className="card-surface p-4 sm:p-5">
         <h2 className="mb-3 text-sm font-bold">Riwayat Pembayaran & Pelunasan</h2>
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-            <tr>
-              <th className="pb-2">No. Bukti</th>
-              <th className="pb-2">Tanggal</th>
-              <th className="pb-2">Rekening Kas/Bank</th>
-              <th className="pb-2 text-right">Nominal</th>
-              <th className="pb-2">Jurnal</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {payments.map((p) => (
-              <tr key={String(p.id)}>
-                <td className="py-2 font-semibold">{String(p.paymentNumber)}</td>
-                <td className="py-2">{formatDateId(String(p.paymentDate))}</td>
-                <td className="py-2">{String(p.cashAccountName)}</td>
-                <td className="py-2 text-right font-bold tabular-nums">
-                  {formatRupiah(Number(p.amount))}
-                </td>
-                <td className="py-2">
-                  <JournalBadgeButton
-                    journalNumber={String(p.journalNumber)}
-                    onClick={setPreviewJournal}
-                  />
-                </td>
-              </tr>
-            ))}
-            {payments.length === 0 && (
-              <tr>
-                <td colSpan={5} className="py-6 text-center text-slate-500">
-                  Belum ada riwayat pelunasan.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        {payments.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-500 dark:border-slate-800">
+            Belum ada riwayat pelunasan.
+          </p>
+        ) : (
+          <div className="table-wrapper">
+            <table className="data-table min-w-[560px]">
+              <thead>
+                <tr>
+                  <th>No. Bukti</th>
+                  <th>Tanggal</th>
+                  <th>Rekening Kas/Bank</th>
+                  <th className="text-right">Nominal</th>
+                  <th>Jurnal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payments.map((p) => (
+                  <tr key={String(p.id)}>
+                    <td className="font-semibold whitespace-nowrap">{String(p.paymentNumber)}</td>
+                    <td className="whitespace-nowrap">{formatDateId(String(p.paymentDate))}</td>
+                    <td>{String(p.cashAccountName)}</td>
+                    <td className="text-right font-bold whitespace-nowrap tabular-nums">
+                      {formatRupiah(Number(p.amount))}
+                    </td>
+                    <td>
+                      <JournalBadgeButton
+                        journalNumber={String(p.journalNumber)}
+                        onClick={setPreviewJournal}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <Modal
@@ -334,13 +344,16 @@ export default function UtangPiutangPage() {
               className="input-field"
             />
           </div>
-          <input
-            placeholder="Catatan pembayaran (opsional)"
-            value={payNotes}
-            onChange={(e) => setPayNotes(e.target.value)}
-            className="input-field"
-          />
-          <div className="flex justify-end gap-2 pt-2">
+          <div>
+            <label className="mb-1 block font-semibold">Catatan Pembayaran (Opsional)</label>
+            <input
+              placeholder="Contoh: Transfer BCA tahap 1"
+              value={payNotes}
+              onChange={(e) => setPayNotes(e.target.value)}
+              className="input-field"
+            />
+          </div>
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={() => setPayModalTarget(null)}

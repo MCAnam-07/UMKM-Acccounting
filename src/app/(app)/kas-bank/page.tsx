@@ -9,7 +9,12 @@ import {
   PageHeader,
   StatCard,
 } from "@/components/ui/common";
-import { formatDateId, formatRupiah, todayIsoDate } from "@/lib/utils/format";
+import {
+  formatCashAccountTypeLabel,
+  formatDateId,
+  formatRupiah,
+  todayIsoDate,
+} from "@/lib/utils/format";
 
 export default function KasBankPage() {
   const { notify } = useAppUi();
@@ -94,11 +99,11 @@ export default function KasBankPage() {
         subtitle="Setoran modal pemilik, transfer antar rekening (tanpa dihitung sebagai pendapatan/beban), pemasukan lain, dan rekonsiliasi saldo."
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {accounts.map((acc) => (
           <StatCard
             key={String(acc.id)}
-            label={`${String(acc.name)} (${String(acc.accountType)})`}
+            label={`${String(acc.name)} (${formatCashAccountTypeLabel(String(acc.accountType))})`}
             value={formatRupiah(Number(acc.balance))}
             hint={`Masuk: ${formatRupiah(Number(acc.totalIn))} • Keluar: ${formatRupiah(Number(acc.totalOut))}`}
             tone="navy"
@@ -114,9 +119,9 @@ export default function KasBankPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <form onSubmit={handleSubmit} className="card-surface space-y-3.5 p-5 xl:col-span-4">
+        <form onSubmit={handleSubmit} className="card-surface space-y-3.5 p-4 sm:p-5 xl:col-span-4">
           <div className="flex items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-            <ArrowLeftRight className="h-4 w-4 text-[#0f2942] dark:text-sky-400" />
+            <ArrowLeftRight className="h-4 w-4 shrink-0 text-[#0f2942] dark:text-sky-400" />
             <h2 className="text-sm font-bold">Transaksi & Rekonsiliasi Kas/Bank</h2>
           </div>
 
@@ -132,10 +137,10 @@ export default function KasBankPage() {
               }
               className="input-field"
             >
-              <option value="CAPITAL_IN">Setoran Modal Awal / Tambahan Pemilik</option>
+              <option value="CAPITAL_IN">Setoran Modal Awal / Tambahan</option>
               <option value="TRANSFER">Transfer Antar Rekening Kas & Bank</option>
               <option value="OTHER_INCOME">Pemasukan Non-Operasional Lainnya</option>
-              <option value="RECONCILIATION">Rekonsiliasi Saldo Fisik / Rekening Koran</option>
+              <option value="RECONCILIATION">Rekonsiliasi Saldo Fisik / Bank</option>
             </select>
           </div>
 
@@ -240,50 +245,51 @@ export default function KasBankPage() {
           </button>
         </form>
 
-        <div className="card-surface overflow-x-auto p-5 xl:col-span-8">
+        <div className="card-surface p-4 sm:p-5 xl:col-span-8">
           <h2 className="mb-4 text-sm font-bold">Riwayat Perubahan Saldo Kas & Bank</h2>
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-              <tr>
-                <th className="pb-2.5">Tanggal</th>
-                <th className="pb-2.5">Rekening</th>
-                <th className="pb-2.5">Keterangan</th>
-                <th className="pb-2.5 text-right">Masuk (Debit)</th>
-                <th className="pb-2.5 text-right">Keluar (Kredit)</th>
-                <th className="pb-2.5">Jurnal</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {mutations.map((m) => (
-                <tr key={String(m.id)}>
-                  <td className="py-2.5 whitespace-nowrap">{formatDateId(String(m.entryDate))}</td>
-                  <td className="py-2.5 font-semibold">{String(m.accountName)}</td>
-                  <td className="max-w-xs truncate py-2.5 text-slate-600 dark:text-slate-300">
-                    {String(m.description)}
-                  </td>
-                  <td className="py-2.5 text-right font-semibold text-emerald-600 tabular-nums">
-                    {Number(m.debit) > 0 ? formatRupiah(Number(m.debit)) : "-"}
-                  </td>
-                  <td className="py-2.5 text-right font-semibold text-rose-600 tabular-nums">
-                    {Number(m.credit) > 0 ? formatRupiah(Number(m.credit)) : "-"}
-                  </td>
-                  <td className="py-2.5">
-                    <JournalBadgeButton
-                      journalNumber={String(m.entryNumber)}
-                      onClick={setPreviewJournal}
-                    />
-                  </td>
-                </tr>
-              ))}
-              {mutations.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500">
-                    Belum ada mutasi kas atau rekening bank.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+          {mutations.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-200 px-4 py-10 text-center text-xs text-slate-500 dark:border-slate-800">
+              Belum ada mutasi kas atau rekening bank.
+            </p>
+          ) : (
+            <div className="table-wrapper">
+              <table className="data-table min-w-[660px]">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Rekening</th>
+                    <th>Keterangan</th>
+                    <th className="text-right">Masuk (Debit)</th>
+                    <th className="text-right">Keluar (Kredit)</th>
+                    <th>Jurnal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mutations.map((m) => (
+                    <tr key={String(m.id)}>
+                      <td className="whitespace-nowrap">{formatDateId(String(m.entryDate))}</td>
+                      <td className="font-semibold whitespace-nowrap">{String(m.accountName)}</td>
+                      <td className="max-w-[240px] break-words text-slate-600 dark:text-slate-300">
+                        {String(m.description)}
+                      </td>
+                      <td className="text-right font-semibold whitespace-nowrap text-emerald-600 tabular-nums">
+                        {Number(m.debit) > 0 ? formatRupiah(Number(m.debit)) : "-"}
+                      </td>
+                      <td className="text-right font-semibold whitespace-nowrap text-rose-600 tabular-nums">
+                        {Number(m.credit) > 0 ? formatRupiah(Number(m.credit)) : "-"}
+                      </td>
+                      <td>
+                        <JournalBadgeButton
+                          journalNumber={String(m.entryNumber)}
+                          onClick={setPreviewJournal}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 

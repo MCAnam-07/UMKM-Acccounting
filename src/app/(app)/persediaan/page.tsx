@@ -10,7 +10,13 @@ import {
   StatCard,
   StatusBadge,
 } from "@/components/ui/common";
-import { formatDateId, formatQuantity, formatRupiah, todayIsoDate } from "@/lib/utils/format";
+import {
+  formatDateId,
+  formatMovementTypeLabel,
+  formatQuantity,
+  formatRupiah,
+  todayIsoDate,
+} from "@/lib/utils/format";
 
 export default function PersediaanPage() {
   const { notify } = useAppUi();
@@ -94,8 +100,8 @@ export default function PersediaanPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Persediaan & Inventaris (Moving Weighted Average)"
-        subtitle="Pantau stok bahan baku, produk barang jadi, nilai perolehan rata-rata tertimbang bergerak, penyesuaian opname, dan riwayat mutasi."
+        title="Persediaan & Inventaris"
+        subtitle="Penilaian rata-rata tertimbang bergerak (Moving Weighted Average), stok bahan baku, barang jadi, penyesuaian opname, dan riwayat mutasi."
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -123,14 +129,14 @@ export default function PersediaanPage() {
         {/* Form Penyesuaian Stok Wajib Alasan */}
         <form
           onSubmit={handleAdjustmentSubmit}
-          className="card-surface space-y-3.5 p-5 xl:col-span-4"
+          className="card-surface space-y-3.5 p-4 sm:p-5 xl:col-span-4"
         >
           <div className="flex items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
             <ClipboardCheck className="h-4 w-4 text-[#0f2942] dark:text-sky-400" />
             <h2 className="text-sm font-bold">Penyesuaian Stok / Saldo Awal</h2>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold">Tanggal *</label>
               <input
@@ -181,48 +187,47 @@ export default function PersediaanPage() {
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-semibold">Arah Penyesuaian *</label>
-              <select
-                value={adjForm.adjustmentType}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setAdjForm({
-                    ...adjForm,
-                    adjustmentType: val,
-                    reasonCategory:
-                      val === "OPENING_STOCK"
-                        ? "STOK_AWAL"
-                        : val === "DECREASE"
-                          ? "BAHAN_RUSAK_BASI"
-                          : "SELISIH_OPNAME",
-                  });
-                }}
-                className="input-field"
-              >
-                <option value="OPENING_STOCK">Saldo Stok Awal (+)</option>
-                <option value="INCREASE">Koreksi Stok Masuk (+)</option>
-                <option value="DECREASE">Stok Keluar / Rusak (-)</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold">Kategori Alasan *</label>
-              <select
-                value={adjForm.reasonCategory}
-                onChange={(e) => setAdjForm({ ...adjForm, reasonCategory: e.target.value })}
-                className="input-field"
-              >
-                <option value="STOK_AWAL">Stok Awal Usaha</option>
-                <option value="SELISIH_OPNAME">Selisih Stok Opname</option>
-                <option value="BAHAN_RUSAK_BASI">Bahan Rusak / Basi</option>
-                <option value="PENYUSUTAN_TAKARAN">Penyusutan Takaran</option>
-                <option value="KOREKSI_INPUT">Koreksi Input</option>
-              </select>
-            </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold">Arah Penyesuaian *</label>
+            <select
+              value={adjForm.adjustmentType}
+              onChange={(e) => {
+                const val = e.target.value;
+                setAdjForm({
+                  ...adjForm,
+                  adjustmentType: val,
+                  reasonCategory:
+                    val === "OPENING_STOCK"
+                      ? "STOK_AWAL"
+                      : val === "DECREASE"
+                        ? "BAHAN_RUSAK_BASI"
+                        : "SELISIH_OPNAME",
+                });
+              }}
+              className="input-field"
+            >
+              <option value="OPENING_STOCK">Saldo Stok Awal (+)</option>
+              <option value="INCREASE">Koreksi Stok Masuk (+)</option>
+              <option value="DECREASE">Stok Keluar / Rusak (-)</option>
+            </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="mb-1 block text-xs font-semibold">Kategori Alasan *</label>
+            <select
+              value={adjForm.reasonCategory}
+              onChange={(e) => setAdjForm({ ...adjForm, reasonCategory: e.target.value })}
+              className="input-field"
+            >
+              <option value="STOK_AWAL">Stok Awal Usaha</option>
+              <option value="SELISIH_OPNAME">Selisih Stok Opname</option>
+              <option value="BAHAN_RUSAK_BASI">Bahan Rusak / Basi</option>
+              <option value="PENYUSUTAN_TAKARAN">Penyusutan Takaran</option>
+              <option value="KOREKSI_INPUT">Koreksi Input</option>
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold">Kuantitas *</label>
               <input
@@ -233,7 +238,7 @@ export default function PersediaanPage() {
                 placeholder="Contoh: 1000"
                 value={adjForm.quantity}
                 onChange={(e) => setAdjForm({ ...adjForm, quantity: e.target.value })}
-                className="input-field"
+                className="input-field tabular-nums"
               />
             </div>
             {adjForm.adjustmentType !== "DECREASE" && (
@@ -247,7 +252,7 @@ export default function PersediaanPage() {
                   placeholder="Harga perolehan"
                   value={adjForm.unitCost}
                   onChange={(e) => setAdjForm({ ...adjForm, unitCost: e.target.value })}
-                  className="input-field"
+                  className="input-field tabular-nums"
                 />
               </div>
             )}
@@ -273,65 +278,66 @@ export default function PersediaanPage() {
           </button>
         </form>
 
-        {/* Tabel Stok Bahan Baku & Barang Jadi */}
+        {/* Tabel Stok Bahan Baku & Riwayat Mutasi */}
         <div className="space-y-5 xl:col-span-8">
-          <div className="card-surface overflow-x-auto p-5">
+          <div className="card-surface p-4 sm:p-5">
             <h2 className="mb-3 text-sm font-bold">Daftar Persediaan Bahan Baku</h2>
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-                <tr>
-                  <th className="pb-2">Bahan Baku</th>
-                  <th className="pb-2 text-right">Stok Tersedia</th>
-                  <th className="pb-2 text-right">Stok Min</th>
-                  <th className="pb-2 text-right">HPP Rata-Rata</th>
-                  <th className="pb-2 text-right">Nilai Persediaan</th>
-                  <th className="pb-2 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {data?.ingredients.map((i) => (
-                  <tr key={String(i.id)}>
-                    <td className="py-2.5">
-                      <p className="font-semibold">{String(i.name)}</p>
-                      <p className="text-[11px] text-slate-500">{String(i.code)}</p>
-                    </td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums">
-                      {formatQuantity(Number(i.currentStock))} {String(i.unitSymbol)}
-                    </td>
-                    <td className="py-2.5 text-right tabular-nums">
-                      {formatQuantity(Number(i.minStock))} {String(i.unitSymbol)}
-                    </td>
-                    <td className="py-2.5 text-right tabular-nums">
-                      {formatRupiah(Number(i.avgCost), true)}
-                    </td>
-                    <td className="py-2.5 text-right font-bold tabular-nums">
-                      {formatRupiah(Number(i.totalValue))}
-                    </td>
-                    <td className="py-2.5 text-center">
-                      <StatusBadge variant={i.isLowStock ? "warning" : "success"}>
-                        {i.isLowStock ? "Stok Rendah" : "Aman"}
-                      </StatusBadge>
-                    </td>
-                  </tr>
-                ))}
-                {data?.ingredients.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="py-6 text-center text-slate-500">
-                      Belum ada bahan baku.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+            {!data || data.ingredients.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500 dark:border-slate-800">
+                Belum ada bahan baku terdaftar.
+              </p>
+            ) : (
+              <div className="table-wrapper">
+                <table className="data-table min-w-[620px]">
+                  <thead>
+                    <tr>
+                      <th>Bahan Baku</th>
+                      <th className="text-right">Stok Tersedia</th>
+                      <th className="text-right">Stok Min</th>
+                      <th className="text-right">HPP Rata-Rata</th>
+                      <th className="text-right">Nilai Persediaan</th>
+                      <th className="text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.ingredients.map((i) => (
+                      <tr key={String(i.id)}>
+                        <td>
+                          <p className="font-semibold">{String(i.name)}</p>
+                          <p className="text-[11px] text-slate-500">{String(i.code)}</p>
+                        </td>
+                        <td className="text-right font-semibold whitespace-nowrap tabular-nums">
+                          {formatQuantity(Number(i.currentStock))} {String(i.unitSymbol)}
+                        </td>
+                        <td className="text-right whitespace-nowrap tabular-nums">
+                          {formatQuantity(Number(i.minStock))} {String(i.unitSymbol)}
+                        </td>
+                        <td className="text-right whitespace-nowrap tabular-nums">
+                          {formatRupiah(Number(i.avgCost), true)}
+                        </td>
+                        <td className="text-right font-bold whitespace-nowrap tabular-nums">
+                          {formatRupiah(Number(i.totalValue))}
+                        </td>
+                        <td className="text-center">
+                          <StatusBadge variant={i.isLowStock ? "warning" : "success"}>
+                            {i.isLowStock ? "Stok Rendah" : "Aman"}
+                          </StatusBadge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
-          <div className="card-surface overflow-x-auto p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="card-surface p-4 sm:p-5">
+            <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="text-sm font-bold">Riwayat Lengkap Pergerakan Stok</h2>
               <select
                 value={movementFilter}
                 onChange={(e) => setMovementFilter(e.target.value)}
-                className="input-field w-auto py-1 text-xs"
+                className="input-field w-full py-1.5 text-xs sm:w-64"
               >
                 <option value="ALL">Semua Mutasi</option>
                 <option value="IN">Stok Masuk (Pembelian / Produksi / Retur)</option>
@@ -341,71 +347,72 @@ export default function PersediaanPage() {
               </select>
             </div>
 
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-                <tr>
-                  <th className="pb-2">Tanggal & Ref</th>
-                  <th className="pb-2">Item</th>
-                  <th className="pb-2">Tipe</th>
-                  <th className="pb-2 text-right">Mutasi Qty</th>
-                  <th className="pb-2 text-right">Saldo Stok</th>
-                  <th className="pb-2 text-right">Nilai (Rp)</th>
-                  <th className="pb-2">Alasan / Sumber</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {data?.movements.map((m) => {
-                  const isIn = String(m.movementType).includes("IN");
-                  return (
-                    <tr key={String(m.id)}>
-                      <td className="py-2.5 whitespace-nowrap">
-                        <p className="font-semibold">{String(m.referenceNumber)}</p>
-                        <p className="text-[11px] text-slate-500">
-                          {formatDateId(String(m.movementDate))}
-                        </p>
-                      </td>
-                      <td className="py-2.5 font-medium">{String(m.itemName)}</td>
-                      <td className="py-2.5">
-                        <StatusBadge variant={isIn ? "success" : "warning"}>
-                          {String(m.movementType)}
-                        </StatusBadge>
-                      </td>
-                      <td className="py-2.5 text-right font-semibold tabular-nums">
-                        {isIn ? "+" : "-"}
-                        {formatQuantity(Number(m.quantity))} {String(m.unitSymbol)}
-                      </td>
-                      <td className="py-2.5 text-right text-slate-600 tabular-nums dark:text-slate-300">
-                        {formatQuantity(Number(m.qtyBefore))} →{" "}
-                        <strong>{formatQuantity(Number(m.qtyAfter))}</strong>
-                      </td>
-                      <td className="py-2.5 text-right tabular-nums">
-                        {formatRupiah(Number(m.totalCost))}
-                      </td>
-                      <td className="max-w-xs truncate py-2.5 text-slate-500">
-                        {String(m.reason)}
-                      </td>
+            {!data || data.movements.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500 dark:border-slate-800">
+                Belum ada riwayat pergerakan stok.
+              </p>
+            ) : (
+              <div className="table-wrapper">
+                <table className="data-table min-w-[780px]">
+                  <thead>
+                    <tr>
+                      <th>Tanggal &amp; Ref</th>
+                      <th>Item</th>
+                      <th>Tipe</th>
+                      <th className="text-right">Mutasi Qty</th>
+                      <th className="text-right">Saldo Stok</th>
+                      <th className="text-right">Nilai (Rp)</th>
+                      <th>Alasan / Sumber</th>
                     </tr>
-                  );
-                })}
-                {data?.movements.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-500">
-                      Belum ada riwayat pergerakan stok.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                  </thead>
+                  <tbody>
+                    {data.movements.map((m) => {
+                      const isIn = String(m.movementType).includes("IN");
+                      return (
+                        <tr key={String(m.id)}>
+                          <td className="whitespace-nowrap">
+                            <p className="font-semibold">{String(m.referenceNumber)}</p>
+                            <p className="text-[11px] text-slate-500">
+                              {formatDateId(String(m.movementDate))}
+                            </p>
+                          </td>
+                          <td className="font-medium">{String(m.itemName)}</td>
+                          <td>
+                            <StatusBadge variant={isIn ? "success" : "warning"}>
+                              {formatMovementTypeLabel(String(m.movementType))}
+                            </StatusBadge>
+                          </td>
+                          <td className="text-right font-semibold whitespace-nowrap tabular-nums">
+                            {isIn ? "+" : "-"}
+                            {formatQuantity(Number(m.quantity))} {String(m.unitSymbol)}
+                          </td>
+                          <td className="text-right whitespace-nowrap text-slate-600 tabular-nums dark:text-slate-300">
+                            {formatQuantity(Number(m.qtyBefore))} →{" "}
+                            <strong>{formatQuantity(Number(m.qtyAfter))}</strong>
+                          </td>
+                          <td className="text-right whitespace-nowrap tabular-nums">
+                            {formatRupiah(Number(m.totalCost))}
+                          </td>
+                          <td className="max-w-[220px] truncate text-slate-500">
+                            {String(m.reason)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           {data && data.adjustments.length > 0 && (
-            <div className="card-surface overflow-x-auto p-5">
-              <h2 className="mb-3 text-sm font-bold">Dokumen Penyesuaian Stok & Jurnal</h2>
+            <div className="card-surface p-4 sm:p-5">
+              <h2 className="mb-3 text-sm font-bold">Dokumen Penyesuaian Stok &amp; Jurnal</h2>
               <div className="flex flex-wrap gap-2">
                 {data.adjustments.map((a) => (
                   <div
                     key={String(a.id)}
-                    className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-800"
+                    className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-800"
                   >
                     <span className="font-semibold">{String(a.adjustmentNumber)}</span>
                     <span className="text-slate-500">{String(a.itemName)}</span>

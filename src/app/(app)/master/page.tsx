@@ -13,7 +13,15 @@ import type {
   Unit,
   UnitConversion,
 } from "@/lib/types/domain";
-import { cn, formatQuantity, formatRupiah } from "@/lib/utils/format";
+import {
+  cn,
+  formatAccountGroupLabel,
+  formatCashAccountTypeLabel,
+  formatInventoryModeLabel,
+  formatQuantity,
+  formatRupiah,
+  formatTxCategoryTypeLabel,
+} from "@/lib/utils/format";
 
 type MasterTab =
   | "products"
@@ -175,10 +183,10 @@ export default function MasterDataPage() {
             type="button"
             onClick={() => setTab(t.id)}
             className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+              "cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
               tab === t.id
-                ? "bg-[#0f2942] text-white dark:bg-sky-600"
-                : "bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800",
+                ? "border-[#0f2942] bg-[#0f2942] text-white dark:border-sky-600 dark:bg-sky-600"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800",
             )}
           >
             {t.label}
@@ -208,10 +216,10 @@ export default function MasterDataPage() {
                     () => setProdForm((f) => ({ ...f, sku: "", name: "", sellingPrice: "", description: "" })),
                   );
                 }}
-                className="card-surface space-y-3.5 p-5"
+                className="card-surface space-y-3.5 p-4 sm:p-5"
               >
                 <h2 className="text-sm font-bold">Tambah Produk / Menu Kuliner</h2>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold">Kode / SKU *</label>
                     <input
@@ -257,16 +265,12 @@ export default function MasterDataPage() {
                     onChange={(e) => setProdForm({ ...prodForm, inventoryMode: e.target.value })}
                     className="input-field"
                   >
-                    <option value="MADE_TO_ORDER">
-                      MADE_TO_ORDER (Masak Saat Terjual — Potong Bahan Resep)
-                    </option>
-                    <option value="FINISHED_GOODS">
-                      FINISHED_GOODS (Stok Barang Jadi / Kemasan)
-                    </option>
+                    <option value="MADE_TO_ORDER">Resep Langsung (Potong Bahan Saat Jual)</option>
+                    <option value="FINISHED_GOODS">Stok Barang Jadi / Kemasan</option>
                   </select>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold">Harga Jual (Rp) *</label>
                     <input
@@ -276,7 +280,7 @@ export default function MasterDataPage() {
                       placeholder="18000"
                       value={prodForm.sellingPrice}
                       onChange={(e) => setProdForm({ ...prodForm, sellingPrice: e.target.value })}
-                      className="input-field"
+                      className="input-field tabular-nums"
                     />
                   </div>
                   <div>
@@ -286,7 +290,7 @@ export default function MasterDataPage() {
                       min={0}
                       value={prodForm.minStock}
                       onChange={(e) => setProdForm({ ...prodForm, minStock: e.target.value })}
-                      className="input-field"
+                      className="input-field tabular-nums"
                     />
                   </div>
                 </div>
@@ -297,52 +301,53 @@ export default function MasterDataPage() {
                 </button>
               </form>
 
-              <div className="card-surface overflow-x-auto p-5 lg:col-span-2">
-                <h2 className="mb-3 text-sm font-bold">Daftar Produk & Estimasi HPP Aktual</h2>
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-                    <tr>
-                      <th className="pb-2.5">SKU & Nama</th>
-                      <th className="pb-2.5">Mode Stok</th>
-                      <th className="pb-2.5 text-right">Harga Jual</th>
-                      <th className="pb-2.5 text-right">Estimasi HPP</th>
-                      <th className="pb-2.5 text-right">Stok Jadi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {data?.products.map((p) => (
-                      <tr key={p.id}>
-                        <td className="py-2.5">
-                          <p className="font-semibold text-slate-900 dark:text-slate-100">{p.name}</p>
-                          <p className="text-[11px] text-slate-500">{p.sku}</p>
-                        </td>
-                        <td className="py-2.5">
-                          <StatusBadge variant={p.inventoryMode === "MADE_TO_ORDER" ? "info" : "success"}>
-                            {p.inventoryMode === "MADE_TO_ORDER" ? "Resep Langsung" : "Stok Barang Jadi"}
-                          </StatusBadge>
-                        </td>
-                        <td className="py-2.5 text-right font-semibold tabular-nums">
-                          {formatRupiah(p.sellingPrice)}
-                        </td>
-                        <td className="py-2.5 text-right tabular-nums">
-                          {formatRupiah(p.estimatedHpp ?? p.avgCost)}
-                        </td>
-                        <td className="py-2.5 text-right tabular-nums">
-                          {p.inventoryMode === "FINISHED_GOODS"
-                            ? `${formatQuantity(p.currentStock)} ${p.unitSymbol}`
-                            : "Mengikuti Bahan"}
-                        </td>
-                      </tr>
-                    ))}
-                    {data?.products.length === 0 && (
-                      <tr>
-                        <td colSpan={5} className="py-8 text-center text-slate-500">
-                          Belum ada produk terdaftar. Tambahkan produk/menu pada formulir di samping.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+              <div className="card-surface p-4 sm:p-5 lg:col-span-2">
+                <h2 className="mb-3 text-sm font-bold">Daftar Produk &amp; Estimasi HPP Aktual</h2>
+                {!data || data.products.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500 dark:border-slate-800">
+                    Belum ada produk terdaftar. Tambahkan produk atau menu melalui formulir tambah produk.
+                  </p>
+                ) : (
+                  <div className="table-wrapper">
+                    <table className="data-table min-w-[580px]">
+                      <thead>
+                        <tr>
+                          <th>SKU &amp; Nama</th>
+                          <th>Mode Stok</th>
+                          <th className="text-right">Harga Jual</th>
+                          <th className="text-right">Estimasi HPP</th>
+                          <th className="text-right">Stok Jadi</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.products.map((p) => (
+                          <tr key={p.id}>
+                            <td>
+                              <p className="font-semibold text-slate-900 dark:text-slate-100">{p.name}</p>
+                              <p className="text-[11px] text-slate-500">{p.sku}</p>
+                            </td>
+                            <td>
+                              <StatusBadge variant={p.inventoryMode === "MADE_TO_ORDER" ? "info" : "success"}>
+                                {formatInventoryModeLabel(p.inventoryMode)}
+                              </StatusBadge>
+                            </td>
+                            <td className="text-right font-semibold whitespace-nowrap tabular-nums">
+                              {formatRupiah(p.sellingPrice)}
+                            </td>
+                            <td className="text-right whitespace-nowrap tabular-nums">
+                              {formatRupiah(p.estimatedHpp ?? p.avgCost)}
+                            </td>
+                            <td className="text-right whitespace-nowrap tabular-nums">
+                              {p.inventoryMode === "FINISHED_GOODS"
+                                ? `${formatQuantity(p.currentStock)} ${p.unitSymbol}`
+                                : "Mengikuti Bahan"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -359,10 +364,10 @@ export default function MasterDataPage() {
                     () => setIngForm((f) => ({ ...f, code: "", name: "", notes: "" })),
                   );
                 }}
-                className="card-surface space-y-3.5 p-5"
+                className="card-surface space-y-3.5 p-4 sm:p-5"
               >
                 <h2 className="text-sm font-bold">Tambah Bahan Baku Dapur</h2>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold">Kode Bahan *</label>
                     <input
@@ -393,7 +398,7 @@ export default function MasterDataPage() {
                   <label className="mb-1 block text-xs font-semibold">Nama Bahan Baku *</label>
                   <input
                     required
-                    placeholder="Contoh: Daging Ayam Fillet / Tepung Terigu / Cabai"
+                    placeholder="Contoh: Daging Ayam / Tepung / Cabai"
                     value={ingForm.name}
                     onChange={(e) => setIngForm({ ...ingForm, name: e.target.value })}
                     className="input-field"
@@ -407,7 +412,7 @@ export default function MasterDataPage() {
                     step="any"
                     value={ingForm.minStock}
                     onChange={(e) => setIngForm({ ...ingForm, minStock: e.target.value })}
-                    className="input-field"
+                    className="input-field tabular-nums"
                   />
                 </div>
                 <button type="submit" className="btn-primary w-full">
@@ -416,48 +421,49 @@ export default function MasterDataPage() {
                 </button>
               </form>
 
-              <div className="card-surface overflow-x-auto p-5 lg:col-span-2">
+              <div className="card-surface p-4 sm:p-5 lg:col-span-2">
                 <h2 className="mb-3 text-sm font-bold">Daftar Bahan Baku</h2>
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-                    <tr>
-                      <th className="pb-2.5">Kode & Nama</th>
-                      <th className="pb-2.5 text-right">Stok Saat Ini</th>
-                      <th className="pb-2.5 text-right">Stok Min</th>
-                      <th className="pb-2.5 text-right">Harga Rata-Rata</th>
-                      <th className="pb-2.5 text-right">Nilai Persediaan</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {data?.ingredients.map((i) => (
-                      <tr key={i.id}>
-                        <td className="py-2.5">
-                          <p className="font-semibold text-slate-900 dark:text-slate-100">{i.name}</p>
-                          <p className="text-[11px] text-slate-500">{i.code}</p>
-                        </td>
-                        <td className="py-2.5 text-right font-semibold tabular-nums">
-                          {formatQuantity(i.currentStock)} {i.unitSymbol}
-                        </td>
-                        <td className="py-2.5 text-right tabular-nums">
-                          {formatQuantity(i.minStock)} {i.unitSymbol}
-                        </td>
-                        <td className="py-2.5 text-right tabular-nums">
-                          {formatRupiah(i.avgCost, true)} / {i.unitSymbol}
-                        </td>
-                        <td className="py-2.5 text-right font-semibold tabular-nums">
-                          {formatRupiah(i.inventoryValue)}
-                        </td>
-                      </tr>
-                    ))}
-                    {data?.ingredients.length === 0 && (
-                      <tr>
-                        <td colSpan={5} className="py-8 text-center text-slate-500">
-                          Belum ada bahan baku terdaftar.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+                {!data || data.ingredients.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500 dark:border-slate-800">
+                    Belum ada bahan baku terdaftar.
+                  </p>
+                ) : (
+                  <div className="table-wrapper">
+                    <table className="data-table min-w-[580px]">
+                      <thead>
+                        <tr>
+                          <th>Kode &amp; Nama</th>
+                          <th className="text-right">Stok Saat Ini</th>
+                          <th className="text-right">Stok Min</th>
+                          <th className="text-right">Harga Rata-Rata</th>
+                          <th className="text-right">Nilai Persediaan</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.ingredients.map((i) => (
+                          <tr key={i.id}>
+                            <td>
+                              <p className="font-semibold text-slate-900 dark:text-slate-100">{i.name}</p>
+                              <p className="text-[11px] text-slate-500">{i.code}</p>
+                            </td>
+                            <td className="text-right font-semibold whitespace-nowrap tabular-nums">
+                              {formatQuantity(i.currentStock)} {i.unitSymbol}
+                            </td>
+                            <td className="text-right whitespace-nowrap tabular-nums">
+                              {formatQuantity(i.minStock)} {i.unitSymbol}
+                            </td>
+                            <td className="text-right whitespace-nowrap tabular-nums">
+                              {formatRupiah(i.avgCost, true)} / {i.unitSymbol}
+                            </td>
+                            <td className="text-right font-semibold whitespace-nowrap tabular-nums">
+                              {formatRupiah(i.inventoryValue)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -472,7 +478,7 @@ export default function MasterDataPage() {
                     setAccForm((f) => ({ ...f, code: "", name: "", description: "" })),
                   );
                 }}
-                className="card-surface space-y-3.5 p-5"
+                className="card-surface space-y-3.5 p-4 sm:p-5"
               >
                 <h2 className="text-sm font-bold">Tambah Akun Buku Besar (CoA)</h2>
                 <div>
@@ -493,12 +499,12 @@ export default function MasterDataPage() {
                   >
                     {data?.accountCategories.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.code} - {c.name} ({c.accountGroup})
+                        {c.code} - {c.name} ({formatAccountGroupLabel(c.accountGroup)})
                       </option>
                     ))}
                   </select>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold">Kode Akun *</label>
                     <input
@@ -516,8 +522,8 @@ export default function MasterDataPage() {
                       onChange={(e) => setAccForm({ ...accForm, normalBalance: e.target.value })}
                       className="input-field"
                     >
-                      <option value="DEBIT">DEBIT</option>
-                      <option value="CREDIT">CREDIT</option>
+                      <option value="DEBIT">Debit</option>
+                      <option value="CREDIT">Kredit</option>
                     </select>
                   </div>
                 </div>
@@ -537,34 +543,40 @@ export default function MasterDataPage() {
                 </button>
               </form>
 
-              <div className="card-surface overflow-x-auto p-5 lg:col-span-2">
+              <div className="card-surface p-4 sm:p-5 lg:col-span-2">
                 <h2 className="mb-3 text-sm font-bold">Daftar Akun (Chart of Accounts)</h2>
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-                    <tr>
-                      <th className="pb-2.5">Kode</th>
-                      <th className="pb-2.5">Nama Akun</th>
-                      <th className="pb-2.5">Kelompok</th>
-                      <th className="pb-2.5">Normal</th>
-                      <th className="pb-2.5 text-right">Saldo Buku Besar</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {data?.accounts.map((a) => (
-                      <tr key={a.id}>
-                        <td className="py-2 font-mono font-semibold">{a.code}</td>
-                        <td className="py-2 font-medium text-slate-900 dark:text-slate-100">{a.name}</td>
-                        <td className="py-2">
-                          <StatusBadge variant="neutral">{a.accountGroup}</StatusBadge>
-                        </td>
-                        <td className="py-2 text-slate-500">{a.normalBalance}</td>
-                        <td className="py-2 text-right font-semibold tabular-nums">
-                          {formatRupiah(a.balance)}
-                        </td>
+                <div className="table-wrapper">
+                  <table className="data-table min-w-[560px]">
+                    <thead>
+                      <tr>
+                        <th>Kode</th>
+                        <th>Nama Akun</th>
+                        <th>Kelompok</th>
+                        <th>Saldo Normal</th>
+                        <th className="text-right">Saldo Buku Besar</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {data?.accounts.map((a) => (
+                        <tr key={a.id}>
+                          <td className="font-mono font-semibold whitespace-nowrap">{a.code}</td>
+                          <td className="font-medium text-slate-900 dark:text-slate-100">{a.name}</td>
+                          <td>
+                            <StatusBadge variant="neutral">
+                              {formatAccountGroupLabel(a.accountGroup)}
+                            </StatusBadge>
+                          </td>
+                          <td className="whitespace-nowrap text-slate-500">
+                            {a.normalBalance === "DEBIT" ? "Debit" : "Kredit"}
+                          </td>
+                          <td className="text-right font-semibold whitespace-nowrap tabular-nums">
+                            {formatRupiah(a.balance)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}
@@ -580,26 +592,32 @@ export default function MasterDataPage() {
                       setUnitForm({ name: "", symbol: "", description: "" }),
                     );
                   }}
-                  className="card-surface space-y-3 p-5"
+                  className="card-surface space-y-3 p-4 sm:p-5"
                 >
                   <h2 className="text-sm font-bold">Tambah Satuan Pengukuran</h2>
-                  <div className="grid grid-cols-2 gap-3">
-                    <input
-                      required
-                      placeholder="Simbol (cth: ikat)"
-                      value={unitForm.symbol}
-                      onChange={(e) => setUnitForm({ ...unitForm, symbol: e.target.value })}
-                      className="input-field"
-                    />
-                    <input
-                      required
-                      placeholder="Nama (cth: Ikat Sayur)"
-                      value={unitForm.name}
-                      onChange={(e) => setUnitForm({ ...unitForm, name: e.target.value })}
-                      className="input-field"
-                    />
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Simbol *</label>
+                      <input
+                        required
+                        placeholder="cth: ikat"
+                        value={unitForm.symbol}
+                        onChange={(e) => setUnitForm({ ...unitForm, symbol: e.target.value })}
+                        className="input-field"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Nama Satuan *</label>
+                      <input
+                        required
+                        placeholder="cth: Ikat Sayur"
+                        value={unitForm.name}
+                        onChange={(e) => setUnitForm({ ...unitForm, name: e.target.value })}
+                        className="input-field"
+                      />
+                    </div>
                   </div>
-                  <button type="submit" className="btn-primary">
+                  <button type="submit" className="btn-primary w-full sm:w-auto">
                     <Plus className="h-4 w-4" />
                     <span>Simpan Satuan</span>
                   </button>
@@ -614,55 +632,64 @@ export default function MasterDataPage() {
                       () => setConvForm({ fromUnitId: "", toUnitId: "", multiplier: "" }),
                     );
                   }}
-                  className="card-surface space-y-3 p-5"
+                  className="card-surface space-y-3 p-4 sm:p-5"
                 >
                   <h2 className="text-sm font-bold">Tambah Konversi Antar Satuan</h2>
-                  <div className="grid grid-cols-3 gap-2">
-                    <select
-                      required
-                      value={convForm.fromUnitId}
-                      onChange={(e) => setConvForm({ ...convForm, fromUnitId: e.target.value })}
-                      className="input-field"
-                    >
-                      <option value="">Dari Satuan...</option>
-                      {data?.units.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          1 {u.symbol}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="number"
-                      step="any"
-                      required
-                      placeholder="Pengali (cth: 1000)"
-                      value={convForm.multiplier}
-                      onChange={(e) => setConvForm({ ...convForm, multiplier: e.target.value })}
-                      className="input-field"
-                    />
-                    <select
-                      required
-                      value={convForm.toUnitId}
-                      onChange={(e) => setConvForm({ ...convForm, toUnitId: e.target.value })}
-                      className="input-field"
-                    >
-                      <option value="">Ke Satuan...</option>
-                      {data?.units.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.symbol}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Dari Satuan *</label>
+                      <select
+                        required
+                        value={convForm.fromUnitId}
+                        onChange={(e) => setConvForm({ ...convForm, fromUnitId: e.target.value })}
+                        className="input-field"
+                      >
+                        <option value="">Pilih...</option>
+                        {data?.units.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            1 {u.symbol}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Pengali *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        required
+                        placeholder="cth: 1000"
+                        value={convForm.multiplier}
+                        onChange={(e) => setConvForm({ ...convForm, multiplier: e.target.value })}
+                        className="input-field tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Ke Satuan *</label>
+                      <select
+                        required
+                        value={convForm.toUnitId}
+                        onChange={(e) => setConvForm({ ...convForm, toUnitId: e.target.value })}
+                        className="input-field"
+                      >
+                        <option value="">Pilih...</option>
+                        {data?.units.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.symbol}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <button type="submit" className="btn-primary">
+                  <button type="submit" className="btn-primary w-full sm:w-auto">
                     <Plus className="h-4 w-4" />
                     <span>Simpan Aturan Konversi</span>
                   </button>
                 </form>
               </div>
 
-              <div className="card-surface p-5">
-                <h2 className="mb-3 text-sm font-bold">Daftar Satuan & Aturan Konversi Aktif</h2>
+              <div className="card-surface p-4 sm:p-5">
+                <h2 className="mb-3 text-sm font-bold">Daftar Satuan &amp; Aturan Konversi Aktif</h2>
                 <div className="mb-4 flex flex-wrap gap-1.5">
                   {data?.units.map((u) => (
                     <StatusBadge key={u.id} variant="info">
@@ -670,12 +697,16 @@ export default function MasterDataPage() {
                     </StatusBadge>
                   ))}
                 </div>
-                <h3 className="mb-2 text-xs font-bold text-slate-500 uppercase">Rasio Konversi Otomatis</h3>
+                <h3 className="mb-2 text-xs font-bold text-slate-500 uppercase">
+                  Rasio Konversi Otomatis
+                </h3>
                 <div className="divide-y divide-slate-200 text-xs dark:divide-slate-800">
                   {data?.unitConversions.map((uc) => (
-                    <div key={uc.id} className="flex justify-between py-2">
+                    <div key={uc.id} className="flex justify-between gap-2 py-2">
                       <span>1 {uc.fromSymbol}</span>
-                      <span className="font-semibold">= {formatQuantity(uc.multiplier)} {uc.toSymbol}</span>
+                      <span className="font-semibold tabular-nums">
+                        = {formatQuantity(uc.multiplier)} {uc.toSymbol}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -693,68 +724,81 @@ export default function MasterDataPage() {
                     setCatForm((f) => ({ ...f, name: "", description: "" })),
                   );
                 }}
-                className="card-surface space-y-3 p-5"
+                className="card-surface space-y-3 p-4 sm:p-5"
               >
                 <h2 className="text-sm font-bold">Tambah Kategori Transaksi</h2>
-                <input
-                  required
-                  placeholder="Nama Kategori"
-                  value={catForm.name}
-                  onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
-                  className="input-field"
-                />
-                <select
-                  value={catForm.type}
-                  onChange={(e) => setCatForm({ ...catForm, type: e.target.value })}
-                  className="input-field"
-                >
-                  <option value="SALES">Penjualan</option>
-                  <option value="PURCHASE">Pembelian</option>
-                  <option value="OPERATIONAL_EXPENSE">Biaya Operasional</option>
-                  <option value="PRODUCTION_EXPENSE">Beban Produksi</option>
-                  <option value="OTHER_INCOME">Pendapatan Lain</option>
-                </select>
-                <select
-                  value={catForm.defaultAccountId}
-                  onChange={(e) => setCatForm({ ...catForm, defaultAccountId: e.target.value })}
-                  className="input-field"
-                >
-                  <option value="">Pilih Akun Default (Opsional)...</option>
-                  {data?.accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.code} - {a.name}
-                    </option>
-                  ))}
-                </select>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Nama Kategori *</label>
+                  <input
+                    required
+                    placeholder="Contoh: Penjualan Online"
+                    value={catForm.name}
+                    onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Tipe Transaksi *</label>
+                  <select
+                    value={catForm.type}
+                    onChange={(e) => setCatForm({ ...catForm, type: e.target.value })}
+                    className="input-field"
+                  >
+                    <option value="SALES">Penjualan</option>
+                    <option value="PURCHASE">Pembelian</option>
+                    <option value="OPERATIONAL_EXPENSE">Biaya Operasional</option>
+                    <option value="PRODUCTION_EXPENSE">Beban Produksi</option>
+                    <option value="OTHER_INCOME">Pendapatan Lain</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Akun Default (Opsional)</label>
+                  <select
+                    value={catForm.defaultAccountId}
+                    onChange={(e) => setCatForm({ ...catForm, defaultAccountId: e.target.value })}
+                    className="input-field"
+                  >
+                    <option value="">Pilih Akun...</option>
+                    {data?.accounts.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.code} - {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <button type="submit" className="btn-primary w-full">
                   Simpan Kategori
                 </button>
               </form>
 
-              <div className="card-surface overflow-x-auto p-5 lg:col-span-2">
+              <div className="card-surface p-4 sm:p-5 lg:col-span-2">
                 <h2 className="mb-3 text-sm font-bold">Daftar Kategori Transaksi</h2>
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-                    <tr>
-                      <th className="pb-2">Nama Kategori</th>
-                      <th className="pb-2">Tipe</th>
-                      <th className="pb-2">Akun Terhubung</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {data?.transactionCategories.map((tc) => (
-                      <tr key={tc.id}>
-                        <td className="py-2 font-semibold">{tc.name}</td>
-                        <td className="py-2">
-                          <StatusBadge>{tc.type}</StatusBadge>
-                        </td>
-                        <td className="py-2 text-slate-500">
-                          {tc.defaultAccountCode ? `${tc.defaultAccountCode} - ${tc.defaultAccountName}` : "-"}
-                        </td>
+                <div className="table-wrapper">
+                  <table className="data-table min-w-[520px]">
+                    <thead>
+                      <tr>
+                        <th>Nama Kategori</th>
+                        <th>Tipe</th>
+                        <th>Akun Terhubung</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {data?.transactionCategories.map((tc) => (
+                        <tr key={tc.id}>
+                          <td className="font-semibold">{tc.name}</td>
+                          <td>
+                            <StatusBadge>{formatTxCategoryTypeLabel(tc.type)}</StatusBadge>
+                          </td>
+                          <td className="text-slate-500">
+                            {tc.defaultAccountCode
+                              ? `${tc.defaultAccountCode} - ${tc.defaultAccountName}`
+                              : "-"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}
@@ -769,54 +813,69 @@ export default function MasterDataPage() {
                     setContactForm({ code: "", name: "", phone: "", email: "", address: "" }),
                   );
                 }}
-                className="card-surface space-y-3 p-5"
+                className="card-surface space-y-3 p-4 sm:p-5"
               >
                 <h2 className="text-sm font-bold">Tambah Pelanggan / Pemasok</h2>
-                <select
-                  value={contactKind}
-                  onChange={(e) => setContactKind(e.target.value as "customer" | "supplier")}
-                  className="input-field"
-                >
-                  <option value="customer">Pelanggan (Customer)</option>
-                  <option value="supplier">Pemasok Bahan (Supplier)</option>
-                </select>
-                <input
-                  required
-                  placeholder="Kode (cth: CUST-002 / SUP-002)"
-                  value={contactForm.code}
-                  onChange={(e) => setContactForm({ ...contactForm, code: e.target.value })}
-                  className="input-field"
-                />
-                <input
-                  required
-                  placeholder="Nama Lengkap / Nama Toko"
-                  value={contactForm.name}
-                  onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                  className="input-field"
-                />
-                <input
-                  placeholder="No. Telepon / WhatsApp"
-                  value={contactForm.phone}
-                  onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
-                  className="input-field"
-                />
-                <input
-                  placeholder="Alamat"
-                  value={contactForm.address}
-                  onChange={(e) => setContactForm({ ...contactForm, address: e.target.value })}
-                  className="input-field"
-                />
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Jenis Mitra *</label>
+                  <select
+                    value={contactKind}
+                    onChange={(e) => setContactKind(e.target.value as "customer" | "supplier")}
+                    className="input-field"
+                  >
+                    <option value="customer">Pelanggan (Customer)</option>
+                    <option value="supplier">Pemasok Bahan (Supplier)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Kode Mitra *</label>
+                  <input
+                    required
+                    placeholder="cth: CUST-002 / SUP-002"
+                    value={contactForm.code}
+                    onChange={(e) => setContactForm({ ...contactForm, code: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Nama Lengkap / Toko *</label>
+                  <input
+                    required
+                    placeholder="Nama pelanggan atau toko pemasok"
+                    value={contactForm.name}
+                    onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Telepon / WhatsApp</label>
+                  <input
+                    placeholder="0812xxxxxxxx"
+                    value={contactForm.phone}
+                    onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Alamat</label>
+                  <input
+                    placeholder="Alamat lengkap"
+                    value={contactForm.address}
+                    onChange={(e) => setContactForm({ ...contactForm, address: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
                 <button type="submit" className="btn-primary w-full">
                   Simpan Mitra
                 </button>
               </form>
 
-              <div className="grid grid-cols-1 gap-4 lg:col-span-2 sm:grid-cols-2">
-                <div className="card-surface p-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-2">
+                <div className="card-surface p-4 sm:p-5">
                   <h2 className="mb-3 text-sm font-bold">Daftar Pelanggan</h2>
                   <div className="divide-y divide-slate-200 text-xs dark:divide-slate-800">
                     {data?.customers.map((c) => (
-                      <div key={c.id} className="py-2">
+                      <div key={c.id} className="py-2.5">
                         <p className="font-semibold">{c.name}</p>
                         <p className="text-[11px] text-slate-500">
                           {c.code} {c.phone ? `• ${c.phone}` : ""}
@@ -825,11 +884,11 @@ export default function MasterDataPage() {
                     ))}
                   </div>
                 </div>
-                <div className="card-surface p-5">
+                <div className="card-surface p-4 sm:p-5">
                   <h2 className="mb-3 text-sm font-bold">Daftar Pemasok</h2>
                   <div className="divide-y divide-slate-200 text-xs dark:divide-slate-800">
                     {data?.suppliers.map((s) => (
-                      <div key={s.id} className="py-2">
+                      <div key={s.id} className="py-2.5">
                         <p className="font-semibold">{s.name}</p>
                         <p className="text-[11px] text-slate-500">
                           {s.code} {s.phone ? `• ${s.phone}` : ""}
@@ -852,97 +911,121 @@ export default function MasterDataPage() {
                     setCashForm((f) => ({ ...f, code: "", name: "", bankName: "", accountNumber: "" })),
                   );
                 }}
-                className="card-surface space-y-3 p-5"
+                className="card-surface space-y-3 p-4 sm:p-5"
               >
                 <h2 className="text-sm font-bold">Tambah Rekening Kas / Bank / QRIS</h2>
-                <input
-                  required
-                  placeholder="Kode (cth: BNK-BCA)"
-                  value={cashForm.code}
-                  onChange={(e) => setCashForm({ ...cashForm, code: e.target.value })}
-                  className="input-field"
-                />
-                <input
-                  required
-                  placeholder="Nama Rekening (cth: Bank BCA Operasional)"
-                  value={cashForm.name}
-                  onChange={(e) => setCashForm({ ...cashForm, name: e.target.value })}
-                  className="input-field"
-                />
-                <select
-                  value={cashForm.accountType}
-                  onChange={(e) => setCashForm({ ...cashForm, accountType: e.target.value })}
-                  className="input-field"
-                >
-                  <option value="CASH">Kas Tunai</option>
-                  <option value="BANK">Rekening Bank</option>
-                  <option value="EWALLET">Dompet Digital / QRIS</option>
-                </select>
-                <input
-                  placeholder="Nama Bank / Penyedia"
-                  value={cashForm.bankName}
-                  onChange={(e) => setCashForm({ ...cashForm, bankName: e.target.value })}
-                  className="input-field"
-                />
-                <input
-                  placeholder="Nomor Rekening"
-                  value={cashForm.accountNumber}
-                  onChange={(e) => setCashForm({ ...cashForm, accountNumber: e.target.value })}
-                  className="input-field"
-                />
-                <select
-                  required
-                  value={cashForm.ledgerAccountId}
-                  onChange={(e) => setCashForm({ ...cashForm, ledgerAccountId: e.target.value })}
-                  className="input-field"
-                >
-                  <option value="">Pilih Akun Buku Besar Aset...</option>
-                  {data?.accounts
-                    .filter((a) => a.accountGroup === "ASSET")
-                    .map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.code} - {a.name}
-                      </option>
-                    ))}
-                </select>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Kode Rekening *</label>
+                  <input
+                    required
+                    placeholder="cth: BNK-BCA"
+                    value={cashForm.code}
+                    onChange={(e) => setCashForm({ ...cashForm, code: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Nama Rekening *</label>
+                  <input
+                    required
+                    placeholder="cth: Bank BCA Operasional"
+                    value={cashForm.name}
+                    onChange={(e) => setCashForm({ ...cashForm, name: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Jenis Rekening *</label>
+                  <select
+                    value={cashForm.accountType}
+                    onChange={(e) => setCashForm({ ...cashForm, accountType: e.target.value })}
+                    className="input-field"
+                  >
+                    <option value="CASH">Kas Tunai</option>
+                    <option value="BANK">Rekening Bank</option>
+                    <option value="EWALLET">Dompet Digital / QRIS</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Nama Bank / Penyedia</label>
+                  <input
+                    placeholder="cth: BCA / Mandiri / QRIS"
+                    value={cashForm.bankName}
+                    onChange={(e) => setCashForm({ ...cashForm, bankName: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Nomor Rekening</label>
+                  <input
+                    placeholder="Opsional"
+                    value={cashForm.accountNumber}
+                    onChange={(e) => setCashForm({ ...cashForm, accountNumber: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold">Akun Buku Besar Aset *</label>
+                  <select
+                    required
+                    value={cashForm.ledgerAccountId}
+                    onChange={(e) => setCashForm({ ...cashForm, ledgerAccountId: e.target.value })}
+                    className="input-field"
+                  >
+                    <option value="">Pilih Akun Aset...</option>
+                    {data?.accounts
+                      .filter((a) => a.accountGroup === "ASSET")
+                      .map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.code} - {a.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
                 <button type="submit" className="btn-primary w-full">
                   Simpan Rekening
                 </button>
               </form>
 
-              <div className="card-surface overflow-x-auto p-5 lg:col-span-2">
-                <h2 className="mb-3 text-sm font-bold">Daftar Kas, Rekening Bank & Metode Pembayaran</h2>
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-                    <tr>
-                      <th className="pb-2">Kode & Nama</th>
-                      <th className="pb-2">Tipe</th>
-                      <th className="pb-2">Akun CoA</th>
-                      <th className="pb-2 text-right">Saldo Saat Ini</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {data?.cashAccounts.map((ca) => (
-                      <tr key={ca.id}>
-                        <td className="py-2.5">
-                          <p className="font-semibold">{ca.name}</p>
-                          <p className="text-[11px] text-slate-500">
-                            {ca.code} {ca.accountNumber ? `• ${ca.accountNumber}` : ""}
-                          </p>
-                        </td>
-                        <td className="py-2.5">
-                          <StatusBadge variant="info">{ca.accountType}</StatusBadge>
-                        </td>
-                        <td className="py-2.5 text-slate-500">
-                          {ca.ledgerAccountCode} - {ca.ledgerAccountName}
-                        </td>
-                        <td className="py-2.5 text-right font-bold tabular-nums">
-                          {formatRupiah(ca.balance)}
-                        </td>
+              <div className="card-surface p-4 sm:p-5 lg:col-span-2">
+                <h2 className="mb-3 text-sm font-bold">
+                  Daftar Kas, Rekening Bank &amp; Metode Pembayaran
+                </h2>
+                <div className="table-wrapper">
+                  <table className="data-table min-w-[540px]">
+                    <thead>
+                      <tr>
+                        <th>Kode &amp; Nama</th>
+                        <th>Tipe</th>
+                        <th>Akun CoA</th>
+                        <th className="text-right">Saldo Saat Ini</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {data?.cashAccounts.map((ca) => (
+                        <tr key={ca.id}>
+                          <td>
+                            <p className="font-semibold">{ca.name}</p>
+                            <p className="text-[11px] text-slate-500">
+                              {ca.code} {ca.accountNumber ? `• ${ca.accountNumber}` : ""}
+                            </p>
+                          </td>
+                          <td>
+                            <StatusBadge variant="info">
+                              {formatCashAccountTypeLabel(ca.accountType)}
+                            </StatusBadge>
+                          </td>
+                          <td className="text-slate-500">
+                            {ca.ledgerAccountCode} - {ca.ledgerAccountName}
+                          </td>
+                          <td className="text-right font-bold whitespace-nowrap tabular-nums">
+                            {formatRupiah(ca.balance)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}

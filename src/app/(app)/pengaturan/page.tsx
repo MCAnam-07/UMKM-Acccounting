@@ -4,7 +4,11 @@ import { DatabaseBackup, Download, ShieldAlert, Upload } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { useAppUi } from "@/components/providers";
 import { Modal, PageHeader, StatusBadge } from "@/components/ui/common";
-import { formatDateId } from "@/lib/utils/format";
+import {
+  formatAuditActionLabel,
+  formatAuditEntityLabel,
+  formatDateId,
+} from "@/lib/utils/format";
 
 export default function PengaturanBackupPage() {
   const { notify, setThemeExplicit } = useAppUi();
@@ -129,13 +133,13 @@ export default function PengaturanBackupPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Konfigurasi Pajak & Tampilan */}
-        <form onSubmit={handleSaveSettings} className="card-surface space-y-4 p-5">
+        <form onSubmit={handleSaveSettings} className="card-surface space-y-4 p-4 sm:p-5">
           <h2 className="text-sm font-bold">Konfigurasi Pajak Fleksibel & Preferensi</h2>
 
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-800">
-            <div>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-800">
+            <div className="min-w-0 flex-1">
               <p className="font-semibold">Aktifkan Pajak Default pada Penjualan</p>
-              <p className="text-slate-500">
+              <p className="mt-0.5 text-slate-500">
                 Tarif pajak tetap dapat disesuaikan pada setiap transaksi tanpa mengunci aturan.
               </p>
             </div>
@@ -143,11 +147,11 @@ export default function PengaturanBackupPage() {
               type="checkbox"
               checked={settings.taxEnabled}
               onChange={(e) => setSettings({ ...settings, taxEnabled: e.target.checked })}
-              className="h-4 w-4 accent-[#0f2942]"
+              className="h-4 w-4 shrink-0 accent-[#0f2942]"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold">Nama Pajak</label>
               <input
@@ -173,7 +177,7 @@ export default function PengaturanBackupPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold">Format Tanggal</label>
               <select
@@ -223,9 +227,9 @@ export default function PengaturanBackupPage() {
         </form>
 
         {/* Backup & Restore Database */}
-        <div className="card-surface space-y-4 p-5">
+        <div className="card-surface space-y-4 p-4 sm:p-5">
           <div className="flex items-center gap-2">
-            <DatabaseBackup className="h-4 w-4 text-[#0f2942] dark:text-sky-400" />
+            <DatabaseBackup className="h-4 w-4 shrink-0 text-[#0f2942] dark:text-sky-400" />
             <h2 className="text-sm font-bold">Pencadangan (Backup) & Pemulihan Data</h2>
           </div>
 
@@ -233,28 +237,28 @@ export default function PengaturanBackupPage() {
             Unduh salinan lengkap seluruh 30 tabel data usaha Anda dalam format <strong>JSON</strong> untuk pencadangan penuh, atau ekspor tabel jurnal & persediaan ke <strong>XLSX / CSV</strong>.
           </p>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <a href="/api/backup" className="btn-primary text-xs">
-              <Download className="h-4 w-4" />
-              <span>Unduh Backup Lengkap (.json)</span>
+              <Download className="h-4 w-4 shrink-0" />
+              <span>Backup Lengkap (.json)</span>
             </a>
             <a
               href="/api/reports/export?type=GENERAL_JOURNAL&format=xlsx"
               className="btn-secondary text-xs"
             >
-              <Download className="h-4 w-4" />
+              <Download className="h-4 w-4 shrink-0" />
               <span>Ekspor Jurnal (.xlsx)</span>
             </a>
             <a
               href="/api/reports/export?type=INVENTORY_REPORT&format=csv"
               className="btn-secondary text-xs"
             >
-              <Download className="h-4 w-4" />
-              <span>Ekspor Tabel Stok (.csv)</span>
+              <Download className="h-4 w-4 shrink-0" />
+              <span>Ekspor Stok (.csv)</span>
             </a>
             <label className="btn-secondary cursor-pointer text-xs">
-              <Upload className="h-4 w-4" />
-              <span>Pulihkan dari Berkas JSON</span>
+              <Upload className="h-4 w-4 shrink-0" />
+              <span>Pulihkan Backup (.json)</span>
               <input
                 type="file"
                 accept="application/json,.json"
@@ -264,39 +268,51 @@ export default function PengaturanBackupPage() {
             </label>
           </div>
 
-          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/35 dark:text-amber-200">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/35 dark:text-amber-200">
             <strong>Perlindungan Keamanan Pemulihan:</strong> Sistem memvalidasi keseimbangan seluruh jurnal di dalam berkas JSON terlebih dahulu dan mewajibkan konfirmasi eksplisit sebelum menimpa data.
           </div>
         </div>
       </div>
 
       {/* Audit Log */}
-      <div className="card-surface overflow-x-auto p-5">
+      <div className="card-surface p-4 sm:p-5">
         <h2 className="mb-3 text-sm font-bold">Audit Log Aktivitas Penting</h2>
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-            <tr>
-              <th className="pb-2">Waktu</th>
-              <th className="pb-2">Aksi</th>
-              <th className="pb-2">Modul</th>
-              <th className="pb-2">Ringkasan Jejak Audit</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {auditLogs.map((log) => (
-              <tr key={String(log.id)}>
-                <td className="py-2 whitespace-nowrap">
-                  {formatDateId(String(log.createdAt), "dd/MM/yyyy HH:mm")}
-                </td>
-                <td className="py-2">
-                  <StatusBadge variant="info">{String(log.action)}</StatusBadge>
-                </td>
-                <td className="py-2 font-mono text-slate-500">{String(log.entityType)}</td>
-                <td className="py-2">{String(log.summary)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {auditLogs.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500 dark:border-slate-800">
+            Belum ada catatan aktivitas audit.
+          </p>
+        ) : (
+          <div className="table-wrapper">
+            <table className="data-table min-w-[640px]">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Aksi</th>
+                  <th>Modul</th>
+                  <th>Ringkasan Jejak Audit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {auditLogs.map((log) => (
+                  <tr key={String(log.id)}>
+                    <td className="whitespace-nowrap">
+                      {formatDateId(String(log.createdAt), "dd/MM/yyyy HH:mm")}
+                    </td>
+                    <td>
+                      <StatusBadge variant="info">
+                        {formatAuditActionLabel(String(log.action))}
+                      </StatusBadge>
+                    </td>
+                    <td className="font-medium whitespace-nowrap text-slate-600 dark:text-slate-300">
+                      {formatAuditEntityLabel(String(log.entityType))}
+                    </td>
+                    <td className="break-words">{String(log.summary)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Modal Konfirmasi Pemulihan Data */}
@@ -310,7 +326,7 @@ export default function PengaturanBackupPage() {
           <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
             <p>
-              Anda akan memulihkan berkas <strong>{backupFileName}</strong>. Tindakan ini akan mengganti data transaksi usaha saat ini dengan isi berkas cadangan secara atomik.
+              Anda akan memulihkan berkas <strong className="break-all">{backupFileName}</strong>. Tindakan ini akan mengganti data transaksi usaha saat ini dengan isi berkas cadangan secara atomik.
             </p>
           </div>
 
@@ -327,7 +343,7 @@ export default function PengaturanBackupPage() {
             />
           </div>
 
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={() => setRestoreModalOpen(false)}

@@ -86,9 +86,9 @@ export default function ProfilPage() {
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <form onSubmit={handleSaveProfile} className="card-surface space-y-4 p-5 lg:col-span-7">
+        <form onSubmit={handleSaveProfile} className="card-surface space-y-4 p-4 sm:p-5 lg:col-span-7">
           <div className="flex items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-            <UserCircle className="h-4 w-4 text-[#0f2942] dark:text-sky-400" />
+            <UserCircle className="h-4 w-4 shrink-0 text-[#0f2942] dark:text-sky-400" />
             <h2 className="text-sm font-bold">Profil Usaha & Pemilik</h2>
           </div>
 
@@ -115,12 +115,24 @@ export default function ProfilPage() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold">Jenis Usaha</label>
-              <input
+              <label className="mb-1 block text-xs font-semibold">Kategori Usaha</label>
+              <select
                 value={profileForm.businessType}
                 onChange={(e) => setProfileForm({ ...profileForm, businessType: e.target.value })}
                 className="input-field"
-              />
+              >
+                <option value="KULINER">Kuliner &amp; F&amp;B</option>
+                <option value="KEDAI_KOPI">Kedai Kopi &amp; Kafe</option>
+                <option value="BAKERY">Roti, Kue &amp; Katering</option>
+                <option value="RITEL">Ritel &amp; Perdagangan</option>
+                <option value="PRODUKSI">Produksi Kemasan UMKM</option>
+                {!["KULINER", "KEDAI_KOPI", "BAKERY", "RITEL", "PRODUKSI"].includes(
+                  profileForm.businessType,
+                ) &&
+                  profileForm.businessType && (
+                    <option value={profileForm.businessType}>{profileForm.businessType}</option>
+                  )}
+              </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold">Nomor Telepon Usaha</label>
@@ -162,16 +174,16 @@ export default function ProfilPage() {
             />
           </div>
 
-          <button type="submit" className="btn-primary">
-            <Save className="h-4 w-4" />
+          <button type="submit" className="btn-primary w-full sm:w-auto">
+            <Save className="h-4 w-4 shrink-0" />
             <span>Simpan Perubahan Profil</span>
           </button>
         </form>
 
         <div className="space-y-6 lg:col-span-5">
-          <form onSubmit={handleChangePassword} className="card-surface space-y-3.5 p-5">
+          <form onSubmit={handleChangePassword} className="card-surface space-y-3.5 p-4 sm:p-5">
             <div className="flex items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-              <KeyRound className="h-4 w-4 text-amber-600" />
+              <KeyRound className="h-4 w-4 shrink-0 text-amber-600" />
               <h2 className="text-sm font-bold">Penggantian Kata Sandi</h2>
             </div>
 
@@ -205,33 +217,33 @@ export default function ProfilPage() {
           </form>
 
           {/* Informasi Pengembang pada Halaman Profil (Sesuai Bagian 3 Master Prompt) */}
-          <div className="card-surface p-5 text-xs">
+          <div className="card-surface p-4 text-xs sm:p-5">
             <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-slate-100">
-              <Code2 className="h-4 w-4 text-[#0f2942] dark:text-sky-400" />
+              <Code2 className="h-4 w-4 shrink-0 text-[#0f2942] dark:text-sky-400" />
               <h2>Informasi Pengembang Aplikasi</h2>
             </div>
             <p className="mt-2 font-semibold text-slate-800 dark:text-slate-200">
               {DEVELOPER_IDENTITY.attributionText}
             </p>
             <div className="mt-2 space-y-1.5 text-slate-600 dark:text-slate-400">
-              <p className="flex items-center gap-2">
-                <GitBranch className="h-3.5 w-3.5" />
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <GitBranch className="h-3.5 w-3.5 shrink-0" />
                 <span>GitHub:</span>
                 <a
                   href={DEVELOPER_IDENTITY.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-sky-700 hover:underline dark:text-sky-400"
+                  className="font-semibold break-all text-sky-700 hover:underline dark:text-sky-400"
                 >
                   {DEVELOPER_IDENTITY.githubUsername}
                 </a>
               </p>
-              <p className="flex items-center gap-2">
-                <Mail className="h-3.5 w-3.5" />
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <Mail className="h-3.5 w-3.5 shrink-0" />
                 <span>Email:</span>
                 <a
                   href={DEVELOPER_IDENTITY.mailtoUrl}
-                  className="font-semibold text-sky-700 hover:underline dark:text-sky-400"
+                  className="font-semibold break-all text-sky-700 hover:underline dark:text-sky-400"
                 >
                   {DEVELOPER_IDENTITY.email}
                 </a>

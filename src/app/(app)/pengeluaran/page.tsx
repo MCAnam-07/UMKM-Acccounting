@@ -11,7 +11,13 @@ import {
   StatusBadge,
 } from "@/components/ui/common";
 import type { Account, CashAccount } from "@/lib/types/domain";
-import { formatDateId, formatRupiah, todayIsoDate } from "@/lib/utils/format";
+import {
+  formatDateId,
+  formatDocumentStatusLabel,
+  formatExpenseKindLabel,
+  formatRupiah,
+  todayIsoDate,
+} from "@/lib/utils/format";
 
 export default function PengeluaranPage() {
   const { notify } = useAppUi();
@@ -120,9 +126,9 @@ export default function PengeluaranPage() {
       />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <form onSubmit={handleSubmit} className="card-surface space-y-3.5 p-5 xl:col-span-4">
+        <form onSubmit={handleSubmit} className="card-surface space-y-3.5 p-4 sm:p-5 xl:col-span-4">
           <div className="flex items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-            <Receipt className="h-4 w-4 text-[#0f2942] dark:text-sky-400" />
+            <Receipt className="h-4 w-4 shrink-0 text-[#0f2942] dark:text-sky-400" />
             <h2 className="text-sm font-bold">Catat Pengeluaran Kas / Bank</h2>
           </div>
 
@@ -150,10 +156,10 @@ export default function PengeluaranPage() {
               }
               className="input-field"
             >
-              <option value="OPERATIONAL">Biaya Operasional (Masuk Laba Rugi)</option>
-              <option value="PRODUCTION">Beban Produksi / Gas Dapur (Masuk HPP)</option>
-              <option value="ASSET_PURCHASE">Pembelian Aset / Peralatan (Masuk Neraca)</option>
-              <option value="OWNER_DRAWING">Penarikan Pribadi / Prive Pemilik (Ekuitas)</option>
+              <option value="OPERATIONAL">Biaya Operasional (Laba Rugi)</option>
+              <option value="PRODUCTION">Beban Produksi / Dapur (HPP)</option>
+              <option value="ASSET_PURCHASE">Pembelian Aset / Peralatan (Neraca)</option>
+              <option value="OWNER_DRAWING">Prive / Penarikan Pemilik (Ekuitas)</option>
             </select>
           </div>
 
@@ -217,92 +223,102 @@ export default function PengeluaranPage() {
             />
           </div>
 
-          <input
-            placeholder="Nomor/Tautan Bukti Kwitansi (Opsional)"
-            value={form.attachmentUrl}
-            onChange={(e) => setForm({ ...form, attachmentUrl: e.target.value })}
-            className="input-field text-xs"
-          />
+          <div>
+            <label className="mb-1 block text-xs font-semibold">Bukti Kwitansi (Opsional)</label>
+            <input
+              placeholder="Nomor atau tautan bukti kwitansi"
+              value={form.attachmentUrl}
+              onChange={(e) => setForm({ ...form, attachmentUrl: e.target.value })}
+              className="input-field text-xs"
+            />
+          </div>
 
           <button type="submit" disabled={submitting} className="btn-primary w-full">
             {submitting ? "Memposting..." : "Simpan Pengeluaran"}
           </button>
         </form>
 
-        <div className="card-surface overflow-x-auto p-5 xl:col-span-8">
+        <div className="card-surface p-4 sm:p-5 xl:col-span-8">
           <h2 className="mb-4 text-sm font-bold">Riwayat Pengeluaran & Klasifikasi Akuntansi</h2>
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-              <tr>
-                <th className="pb-2.5">Nomor & Tanggal</th>
-                <th className="pb-2.5">Klasifikasi & Akun</th>
-                <th className="pb-2.5">Keterangan</th>
-                <th className="pb-2.5 text-right">Nominal</th>
-                <th className="pb-2.5">Jurnal</th>
-                <th className="pb-2.5 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {expenses.map((ex) => (
-                <tr key={String(ex.id)}>
-                  <td className="py-3">
-                    <p className="font-semibold">{String(ex.expenseNumber)}</p>
-                    <p className="text-[11px] text-slate-500">
-                      {formatDateId(String(ex.transactionDate))}
-                    </p>
-                  </td>
-                  <td className="py-3">
-                    <StatusBadge
-                      variant={
-                        ex.expenseKind === "OPERATIONAL" || ex.expenseKind === "PRODUCTION"
-                          ? "warning"
-                          : "info"
-                      }
-                    >
-                      {String(ex.expenseKind)}
-                    </StatusBadge>
-                    <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
-                      {String(ex.targetAccountCode)} - {String(ex.targetAccountName)}
-                    </p>
-                  </td>
-                  <td className="max-w-xs py-3">
-                    <p className="truncate">{String(ex.description)}</p>
-                    <p className="text-[11px] text-slate-400">Via {String(ex.cashAccountName)}</p>
-                  </td>
-                  <td className="py-3 text-right font-bold tabular-nums">
-                    {formatRupiah(Number(ex.amount))}
-                  </td>
-                  <td className="py-3">
-                    <JournalBadgeButton
-                      journalNumber={String(ex.journalNumber)}
-                      onClick={setPreviewJournal}
-                    />
-                  </td>
-                  <td className="py-3 text-right">
-                    {ex.status === "POSTED" ? (
-                      <button
-                        type="button"
-                        onClick={() => setReverseTarget(ex)}
-                        className="rounded border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 dark:border-rose-900/50"
-                        title="Batalkan melalui Jurnal Pembalik"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                      </button>
-                    ) : (
-                      <StatusBadge variant="danger">VOIDED</StatusBadge>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {expenses.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500">
-                    Belum ada catatan pengeluaran.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+          {expenses.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-200 px-4 py-10 text-center text-xs text-slate-500 dark:border-slate-800">
+              Belum ada catatan pengeluaran.
+            </p>
+          ) : (
+            <div className="table-wrapper">
+              <table className="data-table min-w-[680px]">
+                <thead>
+                  <tr>
+                    <th>Nomor & Tanggal</th>
+                    <th>Klasifikasi & Akun</th>
+                    <th>Keterangan</th>
+                    <th className="text-right">Nominal</th>
+                    <th>Jurnal</th>
+                    <th className="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expenses.map((ex) => (
+                    <tr key={String(ex.id)}>
+                      <td className="whitespace-nowrap">
+                        <p className="font-semibold">{String(ex.expenseNumber)}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {formatDateId(String(ex.transactionDate))}
+                        </p>
+                      </td>
+                      <td>
+                        <StatusBadge
+                          variant={
+                            ex.expenseKind === "OPERATIONAL" || ex.expenseKind === "PRODUCTION"
+                              ? "warning"
+                              : "info"
+                          }
+                        >
+                          {formatExpenseKindLabel(String(ex.expenseKind))}
+                        </StatusBadge>
+                        <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">
+                          {String(ex.targetAccountCode)} - {String(ex.targetAccountName)}
+                        </p>
+                      </td>
+                      <td className="max-w-[220px]">
+                        <p className="break-words text-slate-700 dark:text-slate-200">
+                          {String(ex.description)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-400">
+                          Via {String(ex.cashAccountName)}
+                        </p>
+                      </td>
+                      <td className="text-right font-bold whitespace-nowrap tabular-nums">
+                        {formatRupiah(Number(ex.amount))}
+                      </td>
+                      <td>
+                        <JournalBadgeButton
+                          journalNumber={String(ex.journalNumber)}
+                          onClick={setPreviewJournal}
+                        />
+                      </td>
+                      <td className="text-right">
+                        {ex.status === "POSTED" ? (
+                          <button
+                            type="button"
+                            onClick={() => setReverseTarget(ex)}
+                            className="inline-flex rounded border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 dark:border-rose-900/50 dark:hover:bg-rose-950/40"
+                            title="Batalkan melalui Jurnal Pembalik"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          </button>
+                        ) : (
+                          <StatusBadge variant="danger">
+                            {formatDocumentStatusLabel(String(ex.status))}
+                          </StatusBadge>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 

@@ -1,7 +1,14 @@
 "use client";
 
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { flushOfflineOutbox, listOfflineOutbox } from "@/lib/pwa/offline-queue";
 
 type ThemeMode = "light" | "dark";
@@ -26,31 +33,61 @@ interface AppUiContextValue {
 
 const AppUiContext = createContext<AppUiContextValue | null>(null);
 
+const themeListeners = new Set<() => void>();
+
+function readClientTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem("umkm_theme");
+    if (saved === "dark" || saved === "light") return saved;
+    if (window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+  } catch {
+    // ignore
+  }
+  return "light";
+}
+
+function subscribeTheme(cb: () => void): () => void {
+  themeListeners.add(cb);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === "umkm_theme") cb();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    themeListeners.delete(cb);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function subscribeOnline(cb: () => void): () => void {
+  window.addEventListener("online", cb);
+  window.addEventListener("offline", cb);
+  return () => {
+    window.removeEventListener("online", cb);
+    window.removeEventListener("offline", cb);
+  };
+}
+
 export function AppProviders({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    if (typeof window === "undefined") return "light";
-    try {
-      const saved = localStorage.getItem("umkm_theme") as ThemeMode | null;
-      if (saved === "dark" || saved === "light") return saved;
-      if (window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
-    } catch {
-      // ignore
-    }
-    return "light";
-  });
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [isOnline, setIsOnline] = useState<boolean>(() =>
-    typeof navigator === "undefined" ? true : navigator.onLine,
+  const theme = useSyncExternalStore<ThemeMode>(
+    subscribeTheme,
+    readClientTheme,
+    () => "light",
   );
+  const isOnline = useSyncExternalStore<boolean>(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [outboxCount, setOutboxCount] = useState<number>(0);
 
   const applyDomTheme = useCallback((mode: ThemeMode) => {
-    setTheme(mode);
     try {
       localStorage.setItem("umkm_theme", mode);
     } catch {
       // ignore
     }
+    themeListeners.forEach((fn) => fn());
   }, []);
 
   useEffect(() => {
@@ -97,22 +134,18 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     });
 
     const onOnline = () => {
-      setIsOnline(true);
       void syncOfflineQueueNow();
     };
-    const onOffline = () => setIsOnline(false);
     const onOutboxChanged = () => {
       void refreshOutboxCount();
     };
 
     window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
     window.addEventListener("umkm-outbox-changed", onOutboxChanged);
 
     return () => {
       cancelled = true;
       window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
       window.removeEventListener("umkm-outbox-changed", onOutboxChanged);
     };
   }, [refreshOutboxCount, syncOfflineQueueNow]);
@@ -135,10 +168,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     >
       {children}
 
-      {/* Floating Toast Stack */}
+      {/* Floating Toast Stack — responsive width on HP so it never overflows left edge or covers bottom nav */}
       <div
         aria-live="polite"
-        className="no-print fixed right-4 bottom-20 z-50 flex w-full max-w-sm flex-col gap-2.5 md:bottom-5"
+        className="no-print fixed inset-x-3 bottom-20 z-50 flex flex-col gap-2.5 sm:inset-x-auto sm:right-4 sm:w-full sm:max-w-sm md:bottom-5"
       >
         {toasts.map((t) => (
           <div
@@ -163,7 +196,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
-              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+              className="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
               aria-label="Tutup notifikasi"
             >
               <X className="h-4 w-4" />

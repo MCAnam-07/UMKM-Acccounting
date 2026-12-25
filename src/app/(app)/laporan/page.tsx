@@ -81,27 +81,33 @@ function LaporanKeuanganContent() {
     return `/api/reports/export?${qs.toString()}`;
   };
 
+  const isWideTable = (report?.columns.length ?? 0) > 3;
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Pusat Laporan Keuangan & Operasional (12 Laporan)"
         subtitle="Seluruh laporan dihitung otomatis secara real-time dari buku besar & transaksi aktual tanpa angka statis."
         actions={
-          <div className="no-print flex flex-wrap gap-2">
-            <a href={buildExportUrl("pdf")} className="btn-primary text-xs">
-              <FileText className="h-3.5 w-3.5" />
+          <div className="no-print grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+            <a href={buildExportUrl("pdf")} className="btn-primary px-3 py-1.5 text-xs">
+              <FileText className="h-3.5 w-3.5 shrink-0" />
               <span>Unduh PDF</span>
             </a>
-            <a href={buildExportUrl("xlsx")} className="btn-secondary text-xs">
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              <span>Unduh Excel (.xlsx)</span>
+            <a href={buildExportUrl("xlsx")} className="btn-secondary px-3 py-1.5 text-xs">
+              <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
+              <span>Unduh Excel</span>
             </a>
-            <a href={buildExportUrl("csv")} className="btn-secondary text-xs">
-              <Download className="h-3.5 w-3.5" />
+            <a href={buildExportUrl("csv")} className="btn-secondary px-3 py-1.5 text-xs">
+              <Download className="h-3.5 w-3.5 shrink-0" />
               <span>Unduh CSV</span>
             </a>
-            <button type="button" onClick={() => window.print()} className="btn-secondary text-xs">
-              <Printer className="h-3.5 w-3.5" />
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="btn-secondary px-3 py-1.5 text-xs"
+            >
+              <Printer className="h-3.5 w-3.5 shrink-0" />
               <span>Cetak</span>
             </button>
           </div>
@@ -109,14 +115,14 @@ function LaporanKeuanganContent() {
       />
 
       {/* Selector 12 Laporan */}
-      <div className="no-print grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="no-print grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {REPORT_CATALOG.map((item) => (
           <button
             key={item.type}
             type="button"
             onClick={() => setReportType(item.type)}
             className={cn(
-              "rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors",
+              "rounded-xl border px-3 py-2.5 text-left text-xs font-semibold leading-snug transition-colors",
               reportType === item.type
                 ? "border-[#0f2942] bg-[#0f2942] text-white dark:border-sky-600 dark:bg-sky-600"
                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300",
@@ -128,33 +134,33 @@ function LaporanKeuanganContent() {
       </div>
 
       {/* Filter Tanggal & Akun */}
-      <div className="no-print card-surface flex flex-wrap items-end gap-3 p-4">
-        <div>
+      <div className="no-print card-surface grid grid-cols-1 gap-3 p-4 sm:flex sm:flex-wrap sm:items-end">
+        <div className="sm:w-44">
           <label className="mb-1 block text-xs font-semibold">Dari Tanggal</label>
           <input
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="input-field w-auto text-xs"
+            className="input-field text-xs"
           />
         </div>
-        <div>
+        <div className="sm:w-44">
           <label className="mb-1 block text-xs font-semibold">Sampai Tanggal</label>
           <input
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="input-field w-auto text-xs"
+            className="input-field text-xs"
           />
         </div>
 
         {reportType === "GENERAL_LEDGER" && (
-          <div>
+          <div className="sm:min-w-[240px] sm:max-w-xs sm:flex-1">
             <label className="mb-1 block text-xs font-semibold">Filter Akun Buku Besar</label>
             <select
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
-              className="input-field w-auto text-xs"
+              className="input-field text-xs"
             >
               <option value="">Semua Akun Aktif</option>
               {accounts.map((a) => (
@@ -181,35 +187,43 @@ function LaporanKeuanganContent() {
             </div>
           )}
 
-          <div className="card-surface overflow-hidden p-5 sm:p-6">
+          <div className="card-surface overflow-hidden p-4 sm:p-6">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base font-bold text-slate-900 sm:text-lg dark:text-slate-50">
                   {report.title}
                 </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-400">{report.subtitle}</p>
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                  {report.subtitle}
+                </p>
                 <p className="mt-1 text-[11px] text-slate-400">
                   Tanggal Pembuatan Laporan: {formatDateId(report.generatedAt, "dd MMM yyyy HH:mm")}
                 </p>
               </div>
 
               <StatusBadge variant={report.balanced ? "success" : "danger"}>
-                <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
-                {report.balanced ? "Akuntansi Seimbang (Terverifikasi)" : "Perlu Pemeriksaan"}
+                <CheckCircle2 className="mr-1 h-3.5 w-3.5 shrink-0" />
+                <span>{report.balanced ? "Akuntansi Seimbang (Terverifikasi)" : "Perlu Pemeriksaan"}</span>
               </StatusBadge>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div className="table-wrapper">
+              <table
+                className={cn(
+                  "w-full border-collapse text-left text-xs",
+                  isWideTable && "min-w-[640px]",
+                )}
+              >
                 <thead className="border-b border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300">
                   <tr>
                     {report.columns.map((col) => (
                       <th
                         key={col.key}
                         className={cn(
-                          "px-3 py-2.5 font-bold",
-                          col.align === "right" && "text-right",
-                          col.align === "center" && "text-center",
+                          "px-2.5 py-2.5 font-bold sm:px-3",
+                          col.align === "right" && "text-right whitespace-nowrap",
+                          col.align === "center" && "text-center whitespace-nowrap",
+                          isWideTable && "whitespace-nowrap",
                         )}
                       >
                         {col.label}
@@ -219,7 +233,8 @@ function LaporanKeuanganContent() {
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {report.rows.map((row, rIdx) => {
-                    const firstText = String(Object.values(row)[0] ?? "") + String(Object.values(row)[1] ?? "");
+                    const firstText =
+                      String(Object.values(row)[0] ?? "") + String(Object.values(row)[1] ?? "");
                     const isSectionOrTotal =
                       firstText.includes("TOTAL") ||
                       firstText.includes("LABA") ||
@@ -240,20 +255,33 @@ function LaporanKeuanganContent() {
                           const isQty =
                             col.key.toLowerCase().includes("qty") ||
                             col.key.toLowerCase().includes("stok");
+                          const rawStr = typeof val === "string" ? val : null;
+                          const isIndented = rawStr !== null && /^\s{2,}/.test(rawStr);
+                          const isCompactMeta = ["kode", "tanggal", "code", "date", "nomor"].some(
+                            (k) => col.key.toLowerCase().includes(k),
+                          );
                           const rendered =
                             typeof val === "number"
                               ? isQty
                                 ? formatQuantity(val)
                                 : formatRupiah(val)
-                              : String(val ?? "");
+                              : rawStr !== null
+                                ? rawStr.trim()
+                                : String(val ?? "");
 
                           return (
                             <td
                               key={col.key}
                               className={cn(
-                                "px-3 py-2 whitespace-pre",
-                                col.align === "right" && "text-right tabular-nums",
-                                col.align === "center" && "text-center",
+                                "px-2.5 py-2 align-top sm:px-3",
+                                col.align === "right"
+                                  ? "text-right whitespace-nowrap tabular-nums"
+                                  : col.align === "center"
+                                    ? "text-center whitespace-nowrap"
+                                    : isCompactMeta
+                                      ? "whitespace-nowrap"
+                                      : "whitespace-normal break-words",
+                                isIndented && "pl-6 sm:pl-8",
                               )}
                             >
                               {rendered}

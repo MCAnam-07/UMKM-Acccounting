@@ -11,7 +11,13 @@ import {
   StatusBadge,
 } from "@/components/ui/common";
 import type { CashAccount, Ingredient, Product, Unit } from "@/lib/types/domain";
-import { formatDateId, formatRupiah, todayIsoDate } from "@/lib/utils/format";
+import {
+  formatDateId,
+  formatDocumentStatusLabel,
+  formatPaymentMethodLabel,
+  formatRupiah,
+  todayIsoDate,
+} from "@/lib/utils/format";
 
 interface PurchaseRow {
   id: string;
@@ -182,13 +188,13 @@ export default function PembelianPage() {
       />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <form onSubmit={handleSubmit} className="card-surface space-y-4 p-5 xl:col-span-5">
+        <form onSubmit={handleSubmit} className="card-surface space-y-4 p-4 sm:p-5 xl:col-span-5">
           <div className="flex items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
             <ShoppingBag className="h-4 w-4 text-[#0f2942] dark:text-sky-400" />
             <h2 className="text-sm font-bold">Catat Pembelian Baru</h2>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold">Tanggal Pembelian *</label>
               <input
@@ -227,7 +233,7 @@ export default function PembelianPage() {
           </div>
 
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-semibold">Rincian Barang / Bahan Dibeli *</label>
               <button
                 type="button"
@@ -243,7 +249,7 @@ export default function PembelianPage() {
                     },
                   ])
                 }
-                className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400"
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Tambah Item</span>
@@ -253,136 +259,158 @@ export default function PembelianPage() {
             {lines.map((line, idx) => (
               <div
                 key={idx}
-                className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-800/40"
+                className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40"
               >
-                <div className="grid grid-cols-12 gap-2">
-                  <div className="col-span-4">
+                <div className="flex items-end gap-2">
+                  <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-12">
+                    <div className="sm:col-span-5">
+                      <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                        Jenis Item
+                      </label>
+                      <select
+                        value={line.itemType}
+                        onChange={(e) =>
+                          setLines(
+                            lines.map((l, i) =>
+                              i === idx
+                                ? {
+                                    ...l,
+                                    itemType: e.target.value as "INGREDIENT" | "PRODUCT",
+                                    itemId: "",
+                                  }
+                                : l,
+                            ),
+                          )
+                        }
+                        className="input-field text-xs"
+                      >
+                        <option value="INGREDIENT">Bahan Baku</option>
+                        <option value="PRODUCT">Barang Jadi</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-7">
+                      <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                        Pilih Bahan / Produk
+                      </label>
+                      <select
+                        required
+                        value={line.itemId}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const defaultUnit =
+                            line.itemType === "INGREDIENT"
+                              ? ingredients.find((x) => x.id === val)?.unitId
+                              : fgProducts.find((x) => x.id === val)?.unitId;
+                          setLines(
+                            lines.map((l, i) =>
+                              i === idx
+                                ? {
+                                    ...l,
+                                    itemId: val,
+                                    purchaseUnitId: defaultUnit || l.purchaseUnitId,
+                                  }
+                                : l,
+                            ),
+                          );
+                        }}
+                        className="input-field text-xs"
+                      >
+                        <option value="">Pilih Item...</option>
+                        {line.itemType === "INGREDIENT"
+                          ? ingredients.map((ing) => (
+                              <option key={ing.id} value={ing.id}>
+                                {ing.name} ({ing.unitSymbol})
+                              </option>
+                            ))
+                          : fgProducts.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name} ({p.unitSymbol})
+                              </option>
+                            ))}
+                      </select>
+                    </div>
+                  </div>
+                  {lines.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setLines(lines.filter((_, i) => i !== idx))}
+                      className="mb-1 shrink-0 rounded-lg border border-rose-200 p-2 text-rose-500 hover:bg-rose-50 dark:border-rose-900/50"
+                      aria-label="Hapus item"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                      Kuantitas
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0.001"
+                      required
+                      placeholder="1"
+                      value={line.quantity}
+                      onChange={(e) =>
+                        setLines(
+                          lines.map((l, i) => (i === idx ? { ...l, quantity: e.target.value } : l)),
+                        )
+                      }
+                      className="input-field text-xs tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                      Satuan Beli
+                    </label>
                     <select
-                      value={line.itemType}
+                      required
+                      value={line.purchaseUnitId}
                       onChange={(e) =>
                         setLines(
                           lines.map((l, i) =>
-                            i === idx
-                              ? {
-                                  ...l,
-                                  itemType: e.target.value as "INGREDIENT" | "PRODUCT",
-                                  itemId: "",
-                                }
-                              : l,
+                            i === idx ? { ...l, purchaseUnitId: e.target.value } : l,
                           ),
                         )
                       }
                       className="input-field text-xs"
                     >
-                      <option value="INGREDIENT">Bahan Baku</option>
-                      <option value="PRODUCT">Barang Jadi</option>
+                      <option value="">Satuan...</option>
+                      {units.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.symbol}
+                        </option>
+                      ))}
                     </select>
                   </div>
-                  <div className="col-span-7">
-                    <select
+                  <div className="col-span-2 sm:col-span-1">
+                    <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                      Harga / Satuan (Rp)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
                       required
-                      value={line.itemId}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        const defaultUnit =
-                          line.itemType === "INGREDIENT"
-                            ? ingredients.find((x) => x.id === val)?.unitId
-                            : fgProducts.find((x) => x.id === val)?.unitId;
+                      placeholder="0"
+                      value={line.unitPrice}
+                      onChange={(e) =>
                         setLines(
-                          lines.map((l, i) =>
-                            i === idx
-                              ? {
-                                  ...l,
-                                  itemId: val,
-                                  purchaseUnitId: defaultUnit || l.purchaseUnitId,
-                                }
-                              : l,
-                          ),
-                        );
-                      }}
-                      className="input-field text-xs"
-                    >
-                      <option value="">Pilih Item...</option>
-                      {line.itemType === "INGREDIENT"
-                        ? ingredients.map((ing) => (
-                            <option key={ing.id} value={ing.id}>
-                              {ing.name} (Dasar: {ing.unitSymbol})
-                            </option>
-                          ))
-                        : fgProducts.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name} ({p.unitSymbol})
-                            </option>
-                          ))}
-                    </select>
+                          lines.map((l, i) => (i === idx ? { ...l, unitPrice: e.target.value } : l)),
+                        )
+                      }
+                      className="input-field text-xs tabular-nums"
+                    />
                   </div>
-                  <div className="col-span-1 flex items-center justify-center">
-                    {lines.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => setLines(lines.filter((_, i) => i !== idx))}
-                        className="text-rose-500"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  <input
-                    type="number"
-                    step="any"
-                    min="0.001"
-                    required
-                    placeholder="Qty Beli"
-                    value={line.quantity}
-                    onChange={(e) =>
-                      setLines(
-                        lines.map((l, i) => (i === idx ? { ...l, quantity: e.target.value } : l)),
-                      )
-                    }
-                    className="input-field text-xs"
-                  />
-                  <select
-                    required
-                    value={line.purchaseUnitId}
-                    onChange={(e) =>
-                      setLines(
-                        lines.map((l, i) =>
-                          i === idx ? { ...l, purchaseUnitId: e.target.value } : l,
-                        ),
-                      )
-                    }
-                    className="input-field text-xs"
-                  >
-                    <option value="">Satuan Beli...</option>
-                    {units.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.symbol}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    required
-                    placeholder="Harga / Satuan Beli"
-                    value={line.unitPrice}
-                    onChange={(e) =>
-                      setLines(
-                        lines.map((l, i) => (i === idx ? { ...l, unitPrice: e.target.value } : l)),
-                      )
-                    }
-                    className="input-field text-xs"
-                  />
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold">Cara Pembayaran *</label>
               <select
@@ -425,7 +453,7 @@ export default function PembelianPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold">Diskon Pembelian (Rp)</label>
               <input
@@ -433,7 +461,7 @@ export default function PembelianPage() {
                 min="0"
                 value={discountAmount}
                 onChange={(e) => setDiscountAmount(e.target.value)}
-                className="input-field"
+                className="input-field tabular-nums"
               />
             </div>
             <div>
@@ -445,12 +473,12 @@ export default function PembelianPage() {
                 step="any"
                 value={taxRate}
                 onChange={(e) => setTaxRate(e.target.value)}
-                className="input-field"
+                className="input-field tabular-nums"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3.5 text-sm font-bold dark:bg-slate-800/70">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3.5 text-sm font-bold dark:bg-slate-800/70">
             <span>Total Faktur Pembelian</span>
             <span className="tabular-nums">{formatRupiah(grandTotal)}</span>
           </div>
@@ -461,69 +489,75 @@ export default function PembelianPage() {
         </form>
 
         {/* Riwayat Pembelian */}
-        <div className="card-surface overflow-x-auto p-5 xl:col-span-7">
-          <h2 className="mb-4 text-sm font-bold">Riwayat Pembelian Bahan & Barang</h2>
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-800">
-              <tr>
-                <th className="pb-2.5">No. Pembelian</th>
-                <th className="pb-2.5">Pemasok & Metode</th>
-                <th className="pb-2.5">Rincian Item</th>
-                <th className="pb-2.5 text-right">Total</th>
-                <th className="pb-2.5">Jurnal</th>
-                <th className="pb-2.5 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {purchases.map((p) => (
-                <tr key={p.id}>
-                  <td className="py-3">
-                    <p className="font-semibold text-slate-900 dark:text-slate-100">
-                      {p.invoiceNumber}
-                    </p>
-                    <p className="text-[11px] text-slate-500">{formatDateId(p.transactionDate)}</p>
-                  </td>
-                  <td className="py-3">
-                    <p className="font-medium">{p.supplierName}</p>
-                    <StatusBadge variant={p.status === "COMPLETED" ? "info" : "warning"}>
-                      {p.paymentMethod} • {p.status}
-                    </StatusBadge>
-                  </td>
-                  <td className="py-3 text-slate-600 dark:text-slate-400">
-                    {p.items.map((it) => `${it.itemName} (${it.quantity} ${it.unitSymbol})`).join(", ")}
-                  </td>
-                  <td className="py-3 text-right font-bold tabular-nums">
-                    {formatRupiah(p.totalAmount)}
-                  </td>
-                  <td className="py-3">
-                    <JournalBadgeButton
-                      journalNumber={p.journalNumber}
-                      onClick={setPreviewJournal}
-                    />
-                  </td>
-                  <td className="py-3 text-right">
-                    {p.status === "COMPLETED" && (
-                      <button
-                        type="button"
-                        onClick={() => setReverseTarget(p)}
-                        className="rounded border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 dark:border-rose-900/50"
-                        title="Retur Pembelian"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {purchases.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500">
-                    Belum ada transaksi pembelian bahan baku.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        <div className="card-surface p-4 sm:p-5 xl:col-span-7">
+          <h2 className="mb-4 text-sm font-bold">Riwayat Pembelian Bahan &amp; Barang</h2>
+          {purchases.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-200 px-4 py-10 text-center text-xs text-slate-500 dark:border-slate-800">
+              Belum ada transaksi pembelian bahan baku.
+            </p>
+          ) : (
+            <div className="table-wrapper">
+              <table className="data-table min-w-[680px]">
+                <thead>
+                  <tr>
+                    <th>No. Pembelian</th>
+                    <th>Pemasok &amp; Status</th>
+                    <th>Rincian Item</th>
+                    <th className="text-right">Total</th>
+                    <th>Jurnal</th>
+                    <th className="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {purchases.map((p) => (
+                    <tr key={p.id}>
+                      <td className="whitespace-nowrap">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">
+                          {p.invoiceNumber}
+                        </p>
+                        <p className="text-[11px] text-slate-500">{formatDateId(p.transactionDate)}</p>
+                      </td>
+                      <td>
+                        <p className="font-medium">{p.supplierName}</p>
+                        <div className="mt-0.5">
+                          <StatusBadge variant={p.status === "COMPLETED" ? "info" : "warning"}>
+                            {formatPaymentMethodLabel(p.paymentMethod)} •{" "}
+                            {formatDocumentStatusLabel(p.status)}
+                          </StatusBadge>
+                        </div>
+                      </td>
+                      <td className="max-w-[200px] text-slate-600 dark:text-slate-400">
+                        {p.items
+                          .map((it) => `${it.itemName} (${it.quantity} ${it.unitSymbol})`)
+                          .join(", ")}
+                      </td>
+                      <td className="text-right font-bold whitespace-nowrap tabular-nums">
+                        {formatRupiah(p.totalAmount)}
+                      </td>
+                      <td>
+                        <JournalBadgeButton
+                          journalNumber={p.journalNumber}
+                          onClick={setPreviewJournal}
+                        />
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        {p.status === "COMPLETED" && (
+                          <button
+                            type="button"
+                            onClick={() => setReverseTarget(p)}
+                            className="rounded border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 dark:border-rose-900/50"
+                            title="Retur Pembelian"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 

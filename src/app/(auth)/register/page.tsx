@@ -77,13 +77,13 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="card-surface w-full max-w-lg p-6 sm:p-8">
+    <div className="card-surface w-full max-w-xl p-5 sm:p-8">
       <div className="mb-6">
         <h1 className="text-xl font-bold text-slate-900 dark:text-slate-50">
           Registrasi Akun Pemilik UMKM
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Sistem akan otomatis menyiapkan Daftar Akun (CoA) standar Indonesia, satuan bahan kuliner, dan rekening kas awal.
+          Sistem otomatis menyiapkan Daftar Akun (CoA) standar Indonesia, satuan bahan kuliner, dan rekening kas awal.
         </p>
       </div>
 
@@ -120,7 +120,7 @@ export default function RegisterPage() {
               required
               value={form.businessName}
               onChange={(e) => setForm({ ...form, businessName: e.target.value })}
-              placeholder="Contoh: Dapur Ayam Geprek Berkah"
+              placeholder="Contoh: Dapur Geprek Berkah"
               className="input-field"
             />
           </div>
@@ -137,11 +137,11 @@ export default function RegisterPage() {
               onChange={(e) => setForm({ ...form, businessType: e.target.value })}
               className="input-field"
             >
-              <option value="KULINER">Kuliner / Makanan & Minuman</option>
-              <option value="KEDAI_KOPI">Kedai Kopi & Kafe</option>
-              <option value="BAKERY">Roti, Kue & Katering</option>
-              <option value="RITEL">Ritel / Perdagangan Umum</option>
-              <option value="PRODUKSI">Produksi & Kemasan UMKM</option>
+              <option value="KULINER">Kuliner &amp; F&amp;B</option>
+              <option value="KEDAI_KOPI">Kedai Kopi &amp; Kafe</option>
+              <option value="BAKERY">Roti, Kue &amp; Katering</option>
+              <option value="RITEL">Ritel &amp; Perdagangan</option>
+              <option value="PRODUKSI">Produksi Kemasan UMKM</option>
             </select>
           </div>
 

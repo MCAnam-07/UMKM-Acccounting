@@ -3,7 +3,15 @@
 import { AlertTriangle, BookOpen, Printer, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import type { JournalEntryView } from "@/lib/types/domain";
-import { cn, formatDateId, formatQuantity, formatRupiah } from "@/lib/utils/format";
+import {
+  cn,
+  formatDateId,
+  formatDocumentStatusLabel,
+  formatJournalTypeLabel,
+  formatPaymentMethodLabel,
+  formatQuantity,
+  formatRupiah,
+} from "@/lib/utils/format";
 
 export function PageHeader({
   title,
@@ -15,16 +23,20 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-      <div>
+    <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+      <div className="min-w-0 flex-1">
         <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-50">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{subtitle}</p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-400">
+            {subtitle}
+          </p>
         )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+      )}
     </div>
   );
 }
@@ -51,17 +63,26 @@ export function StatCard({
   }[tone];
 
   return (
-    <div className="card-surface p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+    <div className="card-surface flex h-full min-w-0 flex-col justify-between p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
           {label}
         </span>
-        {icon && <div className="text-slate-400 dark:text-slate-500">{icon}</div>}
+        {icon && <div className="shrink-0 text-slate-400 dark:text-slate-500">{icon}</div>}
       </div>
-      <div className={cn("mt-2 text-lg font-bold tabular-nums sm:text-xl", toneClass)}>
-        {value}
+      <div className="mt-2.5">
+        <div
+          className={cn(
+            "break-words text-lg leading-snug font-bold tabular-nums sm:text-xl",
+            toneClass,
+          )}
+        >
+          {value}
+        </div>
+        {hint && (
+          <p className="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400">{hint}</p>
+        )}
       </div>
-      {hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
     </div>
   );
 }
@@ -82,7 +103,12 @@ export function StatusBadge({
   }[variant];
 
   return (
-    <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium", styles)}>
+    <span
+      className={cn(
+        "inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap",
+        styles,
+      )}
+    >
       {children}
     </span>
   );
@@ -103,19 +129,22 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-3 pb-20 backdrop-blur-[1px] sm:p-4">
       <div
         className={cn(
-          "max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900",
+          "max-h-[82dvh] w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl sm:max-h-[90vh] sm:p-5 dark:border-slate-800 dark:bg-slate-900",
           maxWidthClass,
         )}
       >
-        <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{title}</h2>
+        <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
+          <h2 className="text-sm font-bold text-slate-900 sm:text-base dark:text-slate-100">
+            {title}
+          </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+            className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+            aria-label="Tutup dialog"
           >
             <X className="h-5 w-5" />
           </button>
@@ -164,7 +193,7 @@ export function ConfirmReversalModal({
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-          <p>{description}</p>
+          <p className="leading-relaxed">{description}</p>
         </div>
 
         <div>
@@ -182,11 +211,15 @@ export function ConfirmReversalModal({
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="btn-secondary">
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <button type="button" onClick={onClose} className="btn-secondary text-xs">
             Batal
           </button>
-          <button type="submit" disabled={loading || reason.trim().length < 3} className="btn-danger">
+          <button
+            type="submit"
+            disabled={loading || reason.trim().length < 3}
+            className="btn-danger text-xs"
+          >
             {loading ? "Memproses..." : confirmLabel}
           </button>
         </div>
@@ -247,9 +280,9 @@ export function JournalPreviewModal({
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-xs sm:grid-cols-4 dark:bg-slate-800/60">
-            <div>
+            <div className="min-w-0">
               <span className="text-slate-500">Nomor Jurnal</span>
-              <p className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">
+              <p className="mt-0.5 truncate font-semibold text-slate-900 dark:text-slate-100">
                 {entry.entryNumber}
               </p>
             </div>
@@ -262,58 +295,58 @@ export function JournalPreviewModal({
             <div>
               <span className="text-slate-500">Tipe</span>
               <p className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">
-                {entry.journalType}
+                {formatJournalTypeLabel(entry.journalType)}
               </p>
             </div>
             <div>
               <span className="text-slate-500">Status</span>
               <div className="mt-0.5">
                 <StatusBadge variant={entry.status === "POSTED" ? "success" : "warning"}>
-                  {entry.status}
+                  {formatDocumentStatusLabel(entry.status)}
                 </StatusBadge>
               </div>
             </div>
           </div>
 
-          <p className="text-xs text-slate-600 dark:text-slate-300">
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
             <span className="font-semibold">Deskripsi:</span> {entry.description}
           </p>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800/80 dark:text-slate-300">
+          <div className="table-wrapper rounded-xl border border-slate-200 dark:border-slate-800">
+            <table className="data-table min-w-[500px]">
+              <thead className="bg-slate-50 dark:bg-slate-800/80">
                 <tr>
-                  <th className="px-3 py-2.5">Kode & Nama Akun</th>
-                  <th className="px-3 py-2.5">Keterangan Baris</th>
-                  <th className="px-3 py-2.5 text-right">Debit</th>
-                  <th className="px-3 py-2.5 text-right">Kredit</th>
+                  <th className="!pl-3">Kode & Nama Akun</th>
+                  <th>Keterangan Baris</th>
+                  <th className="text-right">Debit</th>
+                  <th className="!pr-3 text-right">Kredit</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody>
                 {entry.lines.map((line) => (
                   <tr key={line.id}>
-                    <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">
+                    <td className="!pl-3 font-medium text-slate-900 dark:text-slate-100">
                       {line.accountCode} — {line.accountName}
                     </td>
-                    <td className="px-3 py-2 text-slate-600 dark:text-slate-400">
+                    <td className="text-slate-600 dark:text-slate-400">
                       {line.description || "-"}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="text-right whitespace-nowrap tabular-nums">
                       {line.debit > 0 ? formatRupiah(line.debit) : "-"}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="!pr-3 text-right whitespace-nowrap tabular-nums">
                       {line.credit > 0 ? formatRupiah(line.credit) : "-"}
                     </td>
                   </tr>
                 ))}
                 <tr className="bg-slate-50 font-bold dark:bg-slate-800/60">
-                  <td colSpan={2} className="px-3 py-2.5">
+                  <td colSpan={2} className="!pl-3">
                     TOTAL SEIMBANG (DEBIT = KREDIT)
                   </td>
-                  <td className="px-3 py-2.5 text-right text-emerald-700 tabular-nums dark:text-emerald-400">
+                  <td className="text-right whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-400">
                     {formatRupiah(entry.totalDebit)}
                   </td>
-                  <td className="px-3 py-2.5 text-right text-emerald-700 tabular-nums dark:text-emerald-400">
+                  <td className="!pr-3 text-right whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-400">
                     {formatRupiah(entry.totalCredit)}
                   </td>
                 </tr>
@@ -337,10 +370,10 @@ export function JournalBadgeButton({
     <button
       type="button"
       onClick={() => onClick(journalNumber)}
-      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-sky-700 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-800 dark:text-sky-400"
+      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-sky-700 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-800 dark:text-sky-400"
       title="Lihat rincian jurnal berpasangan"
     >
-      <BookOpen className="h-3 w-3" />
+      <BookOpen className="h-3 w-3 shrink-0" />
       <span>{journalNumber}</span>
     </button>
   );
@@ -375,7 +408,12 @@ export function SaleReceiptModal({
   if (!sale) return null;
 
   return (
-    <Modal open={Boolean(sale)} onClose={onClose} title={`Struk Penjualan — ${sale.invoiceNumber}`} maxWidthClass="max-w-sm">
+    <Modal
+      open={Boolean(sale)}
+      onClose={onClose}
+      title={`Struk Penjualan — ${sale.invoiceNumber}`}
+      maxWidthClass="max-w-sm"
+    >
       <div className="space-y-3 font-mono text-xs text-slate-900 dark:text-slate-100">
         <div className="border-b border-dashed border-slate-300 pb-3 text-center dark:border-slate-700">
           <p className="text-sm font-bold uppercase">{businessName}</p>
@@ -383,21 +421,21 @@ export function SaleReceiptModal({
         </div>
 
         <div className="space-y-1 border-b border-dashed border-slate-300 pb-2 text-[11px] dark:border-slate-700">
-          <div className="flex justify-between">
-            <span>No. Nota:</span>
-            <span className="font-semibold">{sale.invoiceNumber}</span>
+          <div className="flex justify-between gap-2">
+            <span className="shrink-0">No. Nota:</span>
+            <span className="text-right font-semibold">{sale.invoiceNumber}</span>
           </div>
-          <div className="flex justify-between">
-            <span>Tanggal:</span>
-            <span>{formatDateId(sale.transactionDate)}</span>
+          <div className="flex justify-between gap-2">
+            <span className="shrink-0">Tanggal:</span>
+            <span className="text-right">{formatDateId(sale.transactionDate)}</span>
           </div>
-          <div className="flex justify-between">
-            <span>Pelanggan:</span>
-            <span>{sale.customerName}</span>
+          <div className="flex justify-between gap-2">
+            <span className="shrink-0">Pelanggan:</span>
+            <span className="truncate text-right">{sale.customerName}</span>
           </div>
-          <div className="flex justify-between">
-            <span>Metode:</span>
-            <span>{sale.paymentMethod}</span>
+          <div className="flex justify-between gap-2">
+            <span className="shrink-0">Metode:</span>
+            <span className="text-right">{formatPaymentMethodLabel(sale.paymentMethod)}</span>
           </div>
         </div>
 
@@ -405,11 +443,11 @@ export function SaleReceiptModal({
           {sale.items.map((it) => (
             <div key={it.id}>
               <div className="font-semibold">{it.productName}</div>
-              <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="flex justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
                 <span>
                   {formatQuantity(it.quantity)} {it.unitSymbol} x {formatRupiah(it.unitPrice)}
                 </span>
-                <span className="font-medium text-slate-900 tabular-nums dark:text-slate-100">
+                <span className="shrink-0 font-medium text-slate-900 tabular-nums dark:text-slate-100">
                   {formatRupiah(it.lineSubtotal)}
                 </span>
               </div>
@@ -418,23 +456,23 @@ export function SaleReceiptModal({
         </div>
 
         <div className="space-y-1 text-xs">
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-2">
             <span>Subtotal</span>
             <span className="tabular-nums">{formatRupiah(sale.subtotal)}</span>
           </div>
           {sale.discountAmount > 0 && (
-            <div className="flex justify-between text-amber-600">
+            <div className="flex justify-between gap-2 text-amber-600">
               <span>Diskon</span>
               <span className="tabular-nums">-{formatRupiah(sale.discountAmount)}</span>
             </div>
           )}
           {sale.taxAmount > 0 && (
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span>Pajak</span>
               <span className="tabular-nums">{formatRupiah(sale.taxAmount)}</span>
             </div>
           )}
-          <div className="flex justify-between border-t border-slate-300 pt-2 text-sm font-bold dark:border-slate-700">
+          <div className="flex justify-between gap-2 border-t border-slate-300 pt-2 text-sm font-bold dark:border-slate-700">
             <span>TOTAL BAYAR</span>
             <span className="tabular-nums">{formatRupiah(sale.totalAmount)}</span>
           </div>
@@ -445,10 +483,10 @@ export function SaleReceiptModal({
         </p>
 
         <div className="no-print flex justify-end gap-2 pt-3 font-sans">
-          <button type="button" onClick={onClose} className="btn-secondary">
+          <button type="button" onClick={onClose} className="btn-secondary text-xs">
             Tutup
           </button>
-          <button type="button" onClick={() => window.print()} className="btn-primary">
+          <button type="button" onClick={() => window.print()} className="btn-primary text-xs">
             <Printer className="h-4 w-4" />
             <span>Cetak Struk</span>
           </button>

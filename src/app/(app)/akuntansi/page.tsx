@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, Lock, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { BookOpenCheck, Lock, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import React, { useCallback, useEffect, useState } from "react";
 import { useAppUi } from "@/components/providers";
@@ -11,7 +11,13 @@ import {
   StatusBadge,
 } from "@/components/ui/common";
 import type { Account, JournalEntryView } from "@/lib/types/domain";
-import { formatDateId, formatRupiah, todayIsoDate } from "@/lib/utils/format";
+import {
+  formatDateId,
+  formatDocumentStatusLabel,
+  formatJournalTypeLabel,
+  formatRupiah,
+  todayIsoDate,
+} from "@/lib/utils/format";
 
 export default function AkuntansiJurnalPage() {
   const { notify } = useAppUi();
@@ -158,36 +164,36 @@ export default function AkuntansiJurnalPage() {
         subtitle="Seluruh jurnal bersifat permanen (immutable). Koreksi wajib menggunakan mekanisme Jurnal Pembalik (Reversal) demi menjaga jejak audit."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Link href="/laporan?type=GENERAL_LEDGER" className="btn-secondary text-xs">
-              Buku Besar & Neraca Saldo
+            <Link href="/laporan?type=GENERAL_LEDGER" className="btn-secondary px-3 py-1.5 text-xs">
+              Buku Besar & Neraca
             </Link>
             <button
               type="button"
               onClick={() => setShowClosePeriodModal(true)}
-              className="btn-secondary text-xs"
+              className="btn-secondary px-3 py-1.5 text-xs"
             >
               <Lock className="h-3.5 w-3.5" />
-              <span>Tutup Buku Periode</span>
+              <span>Tutup Buku</span>
             </button>
             <button
               type="button"
               onClick={() => setShowManualModal(true)}
-              className="btn-primary text-xs"
+              className="btn-primary px-3 py-1.5 text-xs"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Jurnal Umum / Penyesuaian</span>
+              <span>Buat Jurnal Manual</span>
             </button>
           </div>
         }
       />
 
       {/* Filter Bar */}
-      <div className="card-surface flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="card-surface flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <select
             value={journalTypeFilter}
             onChange={(e) => setJournalTypeFilter(e.target.value)}
-            className="input-field w-auto text-xs"
+            className="input-field text-xs sm:w-52"
           >
             <option value="ALL">Semua Jenis Jurnal</option>
             <option value="GENERAL">Jurnal Umum</option>
@@ -201,23 +207,28 @@ export default function AkuntansiJurnalPage() {
             <option value="REVERSAL">Jurnal Pembalik</option>
           </select>
 
-          <input
-            placeholder="Cari nomor jurnal / keterangan..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="input-field w-64 text-xs"
-          />
+          <div className="relative sm:w-72">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              placeholder="Cari nomor jurnal / keterangan..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="input-field pl-9 text-xs"
+            />
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {periods
-            .filter((p) => p.status === "CLOSED")
-            .map((p) => (
-              <StatusBadge key={String(p.id)} variant="warning">
-                Tutup Buku: {String(p.name)}
-              </StatusBadge>
-            ))}
-        </div>
+        {periods.some((p) => p.status === "CLOSED") && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {periods
+              .filter((p) => p.status === "CLOSED")
+              .map((p) => (
+                <StatusBadge key={String(p.id)} variant="warning">
+                  Tutup Buku: {String(p.name)}
+                </StatusBadge>
+              ))}
+          </div>
+        )}
       </div>
 
       {/* Daftar Jurnal Berpasangan */}
@@ -226,18 +237,18 @@ export default function AkuntansiJurnalPage() {
           <div key={j.id} className="card-surface overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-800/50">
               <div className="flex flex-wrap items-center gap-2">
-                <BookOpenCheck className="h-4 w-4 text-[#0f2942] dark:text-sky-400" />
+                <BookOpenCheck className="h-4 w-4 shrink-0 text-[#0f2942] dark:text-sky-400" />
                 <span className="font-bold text-slate-900 dark:text-slate-100">
                   {j.entryNumber}
                 </span>
                 <span className="text-slate-500">• {formatDateId(j.entryDate)}</span>
-                <StatusBadge variant="info">{j.journalType}</StatusBadge>
+                <StatusBadge variant="info">{formatJournalTypeLabel(j.journalType)}</StatusBadge>
                 <StatusBadge variant={j.status === "POSTED" ? "success" : "warning"}>
-                  {j.status}
+                  {formatDocumentStatusLabel(j.status)}
                 </StatusBadge>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
                   Seimbang: {formatRupiah(j.totalDebit)}
                 </span>
@@ -247,7 +258,7 @@ export default function AkuntansiJurnalPage() {
                     <button
                       type="button"
                       onClick={() => setReverseTarget(j)}
-                      className="inline-flex items-center gap-1 rounded border border-rose-200 px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-400"
+                      className="inline-flex items-center gap-1 rounded border border-rose-200 px-2 py-1 text-[11px] font-semibold whitespace-nowrap text-rose-600 hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-400 dark:hover:bg-rose-950/40"
                     >
                       <RotateCcw className="h-3 w-3" />
                       <span>Balik Jurnal</span>
@@ -257,31 +268,30 @@ export default function AkuntansiJurnalPage() {
             </div>
 
             <div className="p-4">
-              <p className="mb-2.5 text-xs text-slate-600 dark:text-slate-300">{j.description}</p>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="text-slate-400">
+              <p className="mb-3 text-xs text-slate-600 dark:text-slate-300">{j.description}</p>
+              <div className="table-wrapper">
+                <table className="data-table min-w-[540px]">
+                  <thead>
                     <tr>
-                      <th className="pb-1.5">Akun Buku Besar</th>
-                      <th className="pb-1.5">Keterangan</th>
-                      <th className="pb-1.5 text-right">Debit</th>
-                      <th className="pb-1.5 text-right">Kredit</th>
+                      <th>Akun Buku Besar</th>
+                      <th>Keterangan</th>
+                      <th className="text-right">Debit</th>
+                      <th className="text-right">Kredit</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                  <tbody>
                     {j.lines.map((ln) => (
                       <tr key={ln.id}>
-                        <td className="py-1.5 font-medium">
-                          <span className="ln-indent">
-                            {ln.credit > 0 ? "    " : ""}
+                        <td className="font-medium">
+                          <span className={ln.credit > 0 ? "block pl-6" : "block"}>
                             {ln.accountCode} — {ln.accountName}
                           </span>
                         </td>
-                        <td className="py-1.5 text-slate-500">{ln.description || "-"}</td>
-                        <td className="py-1.5 text-right tabular-nums">
+                        <td className="text-slate-500">{ln.description || "-"}</td>
+                        <td className="text-right whitespace-nowrap tabular-nums">
                           {ln.debit > 0 ? formatRupiah(ln.debit) : "-"}
                         </td>
-                        <td className="py-1.5 text-right tabular-nums">
+                        <td className="text-right whitespace-nowrap tabular-nums">
                           {ln.credit > 0 ? formatRupiah(ln.credit) : "-"}
                         </td>
                       </tr>
@@ -308,7 +318,7 @@ export default function AkuntansiJurnalPage() {
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={handleManualSubmit} className="space-y-4 text-xs">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block font-semibold">Tanggal Jurnal *</label>
               <input
@@ -331,8 +341,8 @@ export default function AkuntansiJurnalPage() {
                 }
                 className="input-field"
               >
-                <option value="GENERAL">Jurnal Umum (GENERAL)</option>
-                <option value="ADJUSTMENT">Jurnal Penyesuaian (ADJUSTMENT)</option>
+                <option value="GENERAL">Jurnal Umum</option>
+                <option value="ADJUSTMENT">Jurnal Penyesuaian</option>
               </select>
             </div>
           </div>
@@ -349,8 +359,8 @@ export default function AkuntansiJurnalPage() {
             />
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
               <span className="font-semibold">Baris Debit & Kredit *</span>
               <button
                 type="button"
@@ -370,66 +380,36 @@ export default function AkuntansiJurnalPage() {
             </div>
 
             {manualForm.lines.map((ln, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2">
-                <div className="col-span-5">
-                  <select
-                    required
-                    value={ln.accountId}
-                    onChange={(e) =>
-                      setManualForm({
-                        ...manualForm,
-                        lines: manualForm.lines.map((r, i) =>
-                          i === idx ? { ...r, accountId: e.target.value } : r,
-                        ),
-                      })
-                    }
-                    className="input-field text-xs"
-                  >
-                    <option value="">Pilih Akun...</option>
-                    {accounts.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.code} - {a.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="col-span-3">
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    placeholder="Debit"
-                    value={ln.debit}
-                    onChange={(e) =>
-                      setManualForm({
-                        ...manualForm,
-                        lines: manualForm.lines.map((r, i) =>
-                          i === idx ? { ...r, debit: e.target.value, credit: "0" } : r,
-                        ),
-                      })
-                    }
-                    className="input-field text-xs"
-                  />
-                </div>
-                <div className="col-span-3">
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    placeholder="Kredit"
-                    value={ln.credit}
-                    onChange={(e) =>
-                      setManualForm({
-                        ...manualForm,
-                        lines: manualForm.lines.map((r, i) =>
-                          i === idx ? { ...r, credit: e.target.value, debit: "0" } : r,
-                        ),
-                      })
-                    }
-                    className="input-field text-xs"
-                  />
-                </div>
-                <div className="col-span-1 flex items-center justify-center">
+              <div
+                key={idx}
+                className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40"
+              >
+                <div className="flex items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      Akun Buku Besar #{idx + 1}
+                    </label>
+                    <select
+                      required
+                      value={ln.accountId}
+                      onChange={(e) =>
+                        setManualForm({
+                          ...manualForm,
+                          lines: manualForm.lines.map((r, i) =>
+                            i === idx ? { ...r, accountId: e.target.value } : r,
+                          ),
+                        })
+                      }
+                      className="input-field text-xs"
+                    >
+                      <option value="">Pilih Akun...</option>
+                      {accounts.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.code} - {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   {manualForm.lines.length > 2 && (
                     <button
                       type="button"
@@ -439,18 +419,64 @@ export default function AkuntansiJurnalPage() {
                           lines: manualForm.lines.filter((_, i) => i !== idx),
                         })
                       }
-                      className="text-rose-500"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-200 text-rose-500 hover:bg-rose-50 dark:border-rose-900/50 dark:hover:bg-rose-950/40"
+                      title="Hapus baris"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
                 </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      Debit (Rp)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      placeholder="0"
+                      value={ln.debit}
+                      onChange={(e) =>
+                        setManualForm({
+                          ...manualForm,
+                          lines: manualForm.lines.map((r, i) =>
+                            i === idx ? { ...r, debit: e.target.value, credit: "0" } : r,
+                          ),
+                        })
+                      }
+                      className="input-field text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      Kredit (Rp)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      placeholder="0"
+                      value={ln.credit}
+                      onChange={(e) =>
+                        setManualForm({
+                          ...manualForm,
+                          lines: manualForm.lines.map((r, i) =>
+                            i === idx ? { ...r, credit: e.target.value, debit: "0" } : r,
+                          ),
+                        })
+                      }
+                      className="input-field text-xs"
+                    />
+                  </div>
+                </div>
               </div>
             ))}
           </div>
 
-          <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3 font-semibold dark:bg-slate-800">
-            <span>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3 font-semibold dark:bg-slate-800">
+            <span className="tabular-nums">
               Debit: {formatRupiah(totalDebit)} | Kredit: {formatRupiah(totalCredit)}
             </span>
             <StatusBadge variant={isBalanced ? "success" : "danger"}>
@@ -458,7 +484,7 @@ export default function AkuntansiJurnalPage() {
             </StatusBadge>
           </div>
 
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={() => setShowManualModal(false)}
@@ -493,7 +519,7 @@ export default function AkuntansiJurnalPage() {
               className="input-field"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block font-semibold">Tanggal Mulai *</label>
               <input
@@ -515,7 +541,7 @@ export default function AkuntansiJurnalPage() {
               />
             </div>
           </div>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={() => setShowClosePeriodModal(false)}
@@ -534,7 +560,7 @@ export default function AkuntansiJurnalPage() {
         open={Boolean(reverseTarget)}
         onClose={() => setReverseTarget(null)}
         title={`Balik Jurnal ${reverseTarget?.entryNumber ?? ""}`}
-        description="Jurnal terposting tidak dihapus, melainkan dikoreksi dengan entri baru bertipe REVERSAL yang membalik nilai Debit dan Kredit secara presisi."
+        description="Jurnal terposting tidak dihapus, melainkan dikoreksi dengan entri baru bertipe Jurnal Pembalik (Reversal) yang membalik nilai Debit dan Kredit secara presisi."
         onConfirm={handleReverse}
       />
     </div>
